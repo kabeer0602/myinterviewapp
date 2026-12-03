@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Say This (Direct Answer)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: transparent;
+      user-select: none;
+      overflow: hidden;
+      cursor: default !important;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .popup-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1.5px solid #a7f3d0;
+      border-radius: 9px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+    }
+    .popup-header {
+      padding: 6px 10px;
+      background: #f0fdf4;
+      border-bottom: 1px solid #dcfce7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      -webkit-app-region: drag;
+      cursor: move;
+    }
+    .popup-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .header-btns {
+      display: flex;
+      gap: 4px;
+      -webkit-app-region: no-drag;
+    }
+    .mini-btn {
+      background: #ffffff;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 10px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mini-btn:hover {
+      background: #dcfce7;
+      border-color: #6ee7b7;
+    }
+    .mini-btn.copied {
+      color: #047857;
+      border-color: #10b981;
+      background: #d1fae5;
+    }
+    .popup-body {
+      flex: 1;
+      padding: 10px 14px;
+      overflow-y: auto;
+      user-select: text;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #0f172a;
+      background: #ffffff;
+    }
+    .placeholder-text {
+      color: #94a3b8;
+      font-size: 12px;
+      font-style: italic;
+      line-height: 1.5;
+    }
+    .section-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: block;
+      margin-bottom: 4px;
+      color: #059669;
+    }
+    .answer-box {
+      background: #f0fdf4;
+      border: 1px solid #dcfce7;
+      border-left: 3.5px solid #10b981;
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 6px;
+    }
+    .answer-bullets {
+      color: #0f172a;
+      line-height: 1.55;
+      font-weight: 450;
+    }
+    .direct-answer-text {
+      color: #0f172a;
+      line-height: 1.6;
+      font-weight: 500;
+    }
+    .kv-key {
+      display: block;
+      font-weight: 700;
+      color: #065f46;
+      font-size: 0.94em;
+      letter-spacing: 0.2px;
+      margin-top: 9px;
+      margin-bottom: 2px;
+    }
+    .kv-key:first-child {
+      margin-top: 0;
+    }
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 6px 0;
+      white-space: pre-wrap;
+    }
+    code {
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 0.92em;
+      font-family: 'Consolas', monospace;
+    }
+    pre code {
+      background: transparent;
+      color: #38bdf8;
+      padding: 0;
+      font-size: inherit;
+    }
+    .cursor-blink {
+      display: inline-block;
+      width: 6px;
+      height: 13px;
+      background: #10b981;
+      margin-left: 2px;
+      vertical-align: middle;
+      animation: blink 0.7s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Audio Recording Status Indicator (Green = Active/Chalu, Grey = Idle/Band) */
+    .rec-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      margin-left: 6px;
+      transition: all 0.25s ease;
+      user-select: none;
+    }
+    .rec-indicator .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: all 0.25s ease;
+    }
+    /* Chalu / Recording Active: GREEN */
+    .rec-indicator.active {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #34d399;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+    }
+    .rec-indicator.active .rec-dot {
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+      animation: recPulse 1s infinite alternate ease-in-out;
+    }
+    @keyframes recPulse {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      100% { transform: scale(1.25); opacity: 1; }
+    }
+
+    .stack-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin-left: 6px;
+      white-space: nowrap;
+    }
+
+    .status-msg {
+      color: #059669;
+      font-weight: 600;
+    }
+
+    /* ================= DARK MODE ================= */
+    body.theme-dark .popup-container {
+      background: #0f172a;
+      border-color: #065f46;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+    }
+    body.theme-dark .popup-header {
+      background: #111827;
+      border-bottom-color: #1f2937;
+    }
+    body.theme-dark .popup-title { color: #34d399; }
+    body.theme-dark .mini-btn {
+      background: #1e293b;
+      border-color: #065f46;
+      color: #6ee7b7;
+    }
+    body.theme-dark .mini-btn:hover {
+      background: #064e3b;
+      border-color: #10b981;
+      color: #ecfdf5;
+    }
+    body.theme-dark .mini-btn.copied {
+      background: #065f46;
+      color: #ecfdf5;
+      border-color: #34d399;
+    }
+    body.theme-dark .stack-badge {
+      background: #064e3b;
+      color: #a7f3d0;
+      border-color: #059669;
+    }
+    body.theme-dark .rec-indicator {
+      background: #1e293b;
+      color: #94a3b8;
+      border-color: #475569;
+    }
+    body.theme-dark .rec-indicator.active {
+      background: #064e3b;
+      color: #6ee7b7;
+      border-color: #10b981;
+    }
+    body.theme-dark .popup-body,
+    body.theme-dark .direct-answer-text,
+    body.theme-dark .answer-bullets {
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+    body.theme-dark .kv-key { color: #34d399; }
+    body.theme-dark .status-msg { color: #34d399; }
+    body.theme-dark .placeholder-text { color: #64748b; }
+    body.theme-dark pre {
+      background: #020617;
+      border: 1px solid #1e293b;
+    }
+    body.theme-dark code {
+      background: #1e293b;
+      color: #38bdf8;
+    }
+    body.theme-dark pre code { background: transparent; }
+
+    /* ================= GLASSY MODE (FROSTED TRANSLUCENT) ================= */
+    body.theme-glassy .popup-container {
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    body.theme-glassy .popup-header {
+      background: rgba(15, 23, 42, 0.42);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    body.theme-glassy .popup-title {
+      color: #6ee7b7;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    body.theme-glassy .mini-btn {
+      background: rgba(30, 41, 59, 0.5);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #f1f5f9;
+    }
+    body.theme-glassy .mini-btn:hover {
+      background: rgba(16, 185, 129, 0.32);
+      border-color: rgba(110, 231, 183, 0.65);
+      color: #ffffff;
+    }
+    body.theme-glassy .stack-badge {
+      background: rgba(6, 78, 59, 0.65);
+      color: #a7f3d0;
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+    body.theme-glassy .rec-indicator {
+      background: rgba(30, 41, 59, 0.55);
+      color: #cbd5e1;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    body.theme-glassy .rec-indicator.active {
+      background: rgba(6, 78, 59, 0.72);
+      color: #a7f3d0;
+      border-color: rgba(52, 211, 153, 0.8);
+    }
+    body.theme-glassy .popup-body {
+      background: transparent;
+      color: #f8fafc;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    body.theme-glassy .direct-answer-text,
+    body.theme-glassy .answer-bullets { color: #f8fafc; }
+    body.theme-glassy .kv-key { color: #6ee7b7; }
+    body.theme-glassy .status-msg { color: #6ee7b7; }
+    body.theme-glassy .placeholder-text { color: #cbd5e1; }
+    body.theme-glassy pre {
+      background: rgba(2, 6, 23, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-shadow: none;
+    }
+    body.theme-glassy code {
+      background: rgba(30, 41, 59, 0.75);
+      color: #7dd3fc;
+      text-shadow: none;
+    }
+    body.theme-glassy pre code { background: transparent; color: #38bdf8; }
+    body.theme-dark ::-webkit-scrollbar,
+    body.theme-glassy ::-webkit-scrollbar { width: 5px; height: 5px; }
+    body.theme-dark ::-webkit-scrollbar-track,
+    body.theme-glassy ::-webkit-scrollbar-track { background: transparent; }
+    body.theme-dark ::-webkit-scrollbar-thumb,
+    body.theme-glassy ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="popup-container">
+    <div class="popup-header">
+      <div class="popup-title">
+        <span>🗣️</span>
+        <span id="titleText">Direct Answer</span>
+        <span id="stackBadge" class="stack-badge">🌐 General</span>
+        <div class="rec-indicator" id="recIndicator" title="Audio Status: Green = Recording (Chalu), Grey = Off (Band)">
+          <span class="rec-dot" id="recDot"></span>
+          <span id="recStatusText">OFF</span>
+        </div>
+      </div>
+      <div class="header-btns">
+        <button class="mini-btn" id="fontDown">A-</button>
+        <button class="mini-btn" id="fontUp">A+</button>
+        <button class="mini-btn" id="copyBtn">📋 Copy</button>
+        <button class="mini-btn" id="clearBtn">Clear</button>
+      </div>
+    </div>
+    <div class="popup-body" id="contentBody">
+      <span class="placeholder-text">Ready! Press <kbd>Alt+I</kbd> (Interviewer) ya <kbd>Alt+P</kbd> (Mic) anywhere on screen... Direct answer yahan aayega.</span>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer, clipboard } = require('electron');
+    const contentBody = document.getElementById('contentBody');
+    const titleText = document.getElementById('titleText');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const fontDown = document.getElementById('fontDown');
+    const fontUp = document.getElementById('fontUp');
+
+    let currentFontSize = parseFloat(localStorage.getItem('ghost_a_font_size') || '14');
+    contentBody.style.fontSize = currentFontSize + 'px';
+
+    fontUp.addEventListener('click', () => {
+      if (currentFontSize < 26) {
+        currentFontSize += 1.5;
+        contentBody.style.fontSize = currentFontSize + 'px';
+        localStorage.setItem('ghost_a_font_size', currentFontSize);
+      }
+    });
+
+    fontDown.addEventListener('click', () => {
+      if (currentFontSize > 11) {
+        currentFontSize -= 1.5;
+        contentBody.style.fontSize = currentFontSize + 'px';
+        localStorage.setItem('ghost_a_font_size', currentFontSize);
+      }
+    });
+
+    copyBtn.addEventListener('click', () => {
+      const textToCopy = contentBody.innerText;
+      if (textToCopy) {
+        try { clipboard.writeText(textToCopy); } catch (e) {
+          if (navigator.clipboard?.writeText) navigator.clipboard.writeText(textToCopy);
+        }
+        copyBtn.textContent = '✓ Copied';
+        copyBtn.classList.add('copied');
+        setTimeout(() => {
+          copyBtn.textContent = '📋 Copy';
+          copyBtn.classList.remove('copied');
+        }, 1500);
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      contentBody.innerHTML = '<span class="placeholder-text">Ready for next question... Press <kbd>Alt+I</kbd> (Interviewer) ya <kbd>Alt+P</kbd> (Mic).</span>';
+      titleText.textContent = 'Direct Answer';
+    });
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function applyTheme(themeKey) {
+      const valid = (themeKey === 'dark' || themeKey === 'glassy') ? themeKey : 'light';
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('theme-light', 'theme-dark', 'theme-glassy');
+        document.body.classList.add(`theme-${valid}`);
+      }
+    }
+    applyTheme(localStorage.getItem('ghost_theme') || 'light');
+
+    // Receive synchronized data from Controls window
+    ipcRenderer.on('sync-data', (event, data) => {
+      if (data.theme) {
+        applyTheme(data.theme);
+      }
+      if (typeof data.isRecording !== 'undefined') {
+        const ind = document.getElementById('recIndicator');
+        const txt = document.getElementById('recStatusText');
+        if (data.isRecording) {
+          if (ind) ind.classList.add('active');
+          if (txt) txt.textContent = 'REC ON';
+        } else {
+          if (ind) ind.classList.remove('active');
+          if (txt) txt.textContent = 'OFF';
+        }
+      }
+      if (data.stackBadge) {
+        const badgeEl = document.getElementById('stackBadge');
+        if (badgeEl) badgeEl.textContent = data.stackBadge;
+      }
+      if (data.statusText) {
+        contentBody.innerHTML = `<span class="status-msg">${escapeHtml(data.statusText)}</span>`;
+        if (data.title) titleText.textContent = data.title;
+      }
+      if (data.aHtml) {
+        contentBody.innerHTML = data.aHtml;
+        contentBody.scrollTop = contentBody.scrollHeight;
+        if (data.title) titleText.textContent = data.title;
+      }
+      if (data.clearA) {
+        clearBtn.click();
+      }
+    });
+
+    // Auto-focus on mouse hover (no click required)
+    window.addEventListener('mouseenter', () => {
+      ipcRenderer.send('window-focus-request');
+    });
+
+    // Forward 'I' / 'P' keys if pressed while this window has focus
+    let isIKeyDown = false;
+    let isPKeyDown = false;
+
+    window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key.toLowerCase() === 'i' && !e.repeat) {
+        isIKeyDown = true;
+        ipcRenderer.send('trigger-record', 'system');
+      } else if (e.key.toLowerCase() === 'p' && !e.repeat) {
+        isPKeyDown = true;
+        ipcRenderer.send('trigger-record', 'mic');
+      } else if (e.key === 'Escape') {
+        clearBtn.click();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key.toLowerCase() === 'i' && isIKeyDown) {
+        isIKeyDown = false;
+        ipcRenderer.send('trigger-stop-record');
+      } else if (e.key.toLowerCase() === 'p' && isPKeyDown) {
+        isPKeyDown = false;
+        ipcRenderer.send('trigger-stop-record');
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (isIKeyDown || isPKeyDown) {
+        isIKeyDown = false;
+        isPKeyDown = false;
+        ipcRenderer.send('trigger-stop-record');
+      }
+    });
+
+    // Ensure initial stack badge & recording state arrive regardless of window load order
+    ipcRenderer.send('request-initial-sync');
+  </script>
+</body>
+</html>

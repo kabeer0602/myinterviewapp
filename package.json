@@ -1,0 +1,21 @@
+{
+  "name": "ghost-screen-app",
+  "version": "1.0.0",
+  "description": "Invisible screen capture Electron app for Google Meet, Zoom, OBS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/human-scenarios.test.js"
+  },
+  "keywords": [
+    "electron",
+    "screen-protection",
+    "ghost-overlay"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-packager": "^17.1.2"
+  }
+}

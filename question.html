@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Question / Transcript</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: transparent;
+      user-select: none;
+      overflow: hidden;
+      cursor: default !important;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .popup-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1.5px solid #bfdbfe;
+      border-radius: 9px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+    }
+    .popup-header {
+      padding: 6px 10px;
+      background: #eff6ff;
+      border-bottom: 1px solid #dbeafe;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      -webkit-app-region: drag;
+      cursor: move;
+    }
+    .popup-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e40af;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .header-btns {
+      display: flex;
+      gap: 4px;
+      -webkit-app-region: no-drag;
+    }
+    .mini-btn {
+      background: #ffffff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mini-btn:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+    .mini-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+    .edit-box {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      padding: 8px 10px;
+      gap: 6px;
+      background: #fbfdff;
+    }
+    .edit-box.active {
+      display: flex;
+    }
+    .edit-textarea {
+      flex: 1;
+      width: 100%;
+      min-height: 68px;
+      background: #ffffff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #0f172a;
+      resize: none;
+      outline: none;
+      user-select: text;
+    }
+    .edit-textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+    .edit-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .edit-hint {
+      font-size: 9.5px;
+      color: #64748b;
+      font-weight: 500;
+    }
+    .ask-btn {
+      background: #2563eb;
+      border: 1px solid #1d4ed8;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .ask-btn:hover {
+      background: #1d4ed8;
+    }
+    .popup-body {
+      flex: 1;
+      padding: 9px 12px;
+      overflow-y: auto;
+      user-select: text;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #1e3a8a;
+      background: #fbfdff;
+    }
+    .placeholder-text {
+      color: #94a3b8;
+      font-size: 12px;
+      font-style: italic;
+    }
+    .section-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: block;
+      margin-bottom: 3px;
+      color: #2563eb;
+    }
+    .transcript-text {
+      color: #1e3a8a;
+      font-style: italic;
+      line-height: 1.45;
+    }
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      overflow-x: auto;
+      margin: 4px 0;
+      white-space: pre-wrap;
+    }
+
+    /* Audio Recording Status Indicator (Green = Active/Chalu, Grey = Idle/Band) */
+    .rec-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+      margin-left: 6px;
+      transition: all 0.25s ease;
+      user-select: none;
+    }
+    .rec-indicator .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      transition: all 0.25s ease;
+    }
+    /* Chalu / Recording Active: GREEN */
+    .rec-indicator.active {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #34d399;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+    }
+    .rec-indicator.active .rec-dot {
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+      animation: recPulse 1s infinite alternate ease-in-out;
+    }
+    @keyframes recPulse {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      100% { transform: scale(1.25); opacity: 1; }
+    }
+
+    .status-msg {
+      color: #2563eb;
+      font-weight: 600;
+    }
+
+    /* ================= DARK MODE ================= */
+    body.theme-dark .popup-container {
+      background: #0f172a;
+      border-color: #1e40af;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5);
+    }
+    body.theme-dark .popup-header {
+      background: #111827;
+      border-bottom-color: #1e293b;
+    }
+    body.theme-dark .popup-title { color: #60a5fa; }
+    body.theme-dark .mini-btn {
+      background: #1e293b;
+      border-color: #1d4ed8;
+      color: #93c5fd;
+    }
+    body.theme-dark .mini-btn:hover {
+      background: #1e3a8a;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+    body.theme-dark .mini-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+    body.theme-dark .rec-indicator {
+      background: #1e293b;
+      color: #94a3b8;
+      border-color: #475569;
+    }
+    body.theme-dark .rec-indicator.active {
+      background: #064e3b;
+      color: #6ee7b7;
+      border-color: #10b981;
+    }
+    body.theme-dark .popup-body,
+    body.theme-dark .edit-box {
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    body.theme-dark .transcript-text { color: #bfdbfe; }
+    body.theme-dark .section-tag,
+    body.theme-dark .status-msg { color: #60a5fa; }
+    body.theme-dark .placeholder-text,
+    body.theme-dark .edit-hint { color: #64748b; }
+    body.theme-dark .edit-textarea {
+      background: #1e293b;
+      border-color: #3b82f6;
+      color: #f8fafc;
+    }
+    body.theme-dark pre {
+      background: #020617;
+      border: 1px solid #1e293b;
+    }
+
+    /* ================= GLASSY MODE (FROSTED TRANSLUCENT) ================= */
+    body.theme-glassy .popup-container {
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    body.theme-glassy .popup-header {
+      background: rgba(15, 23, 42, 0.42);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    body.theme-glassy .popup-title {
+      color: #93c5fd;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    body.theme-glassy .mini-btn {
+      background: rgba(30, 41, 59, 0.5);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #f1f5f9;
+    }
+    body.theme-glassy .mini-btn:hover {
+      background: rgba(37, 99, 235, 0.45);
+      border-color: rgba(147, 197, 253, 0.65);
+      color: #ffffff;
+    }
+    body.theme-glassy .mini-btn.active {
+      background: rgba(37, 99, 235, 0.75);
+      border-color: rgba(147, 197, 253, 0.85);
+      color: #ffffff;
+    }
+    body.theme-glassy .rec-indicator {
+      background: rgba(30, 41, 59, 0.55);
+      color: #cbd5e1;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    body.theme-glassy .rec-indicator.active {
+      background: rgba(6, 78, 59, 0.72);
+      color: #a7f3d0;
+      border-color: rgba(52, 211, 153, 0.8);
+    }
+    body.theme-glassy .popup-body,
+    body.theme-glassy .edit-box {
+      background: transparent;
+      color: #f8fafc;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    body.theme-glassy .transcript-text { color: #f8fafc; }
+    body.theme-glassy .section-tag,
+    body.theme-glassy .status-msg { color: #93c5fd; }
+    body.theme-glassy .placeholder-text,
+    body.theme-glassy .edit-hint { color: #cbd5e1; }
+    body.theme-glassy .edit-textarea {
+      background: rgba(15, 23, 42, 0.58);
+      border-color: rgba(147, 197, 253, 0.5);
+      color: #f8fafc;
+      text-shadow: none;
+    }
+    body.theme-glassy pre {
+      background: rgba(2, 6, 23, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-shadow: none;
+    }
+    body.theme-dark ::-webkit-scrollbar,
+    body.theme-glassy ::-webkit-scrollbar { width: 5px; height: 5px; }
+    body.theme-dark ::-webkit-scrollbar-track,
+    body.theme-glassy ::-webkit-scrollbar-track { background: transparent; }
+    body.theme-dark ::-webkit-scrollbar-thumb,
+    body.theme-glassy ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="popup-container">
+    <div class="popup-header">
+      <div class="popup-title">
+        <span>🎙️</span>
+        <span id="titleText">Question / Transcript</span>
+        <div class="rec-indicator" id="recIndicator" title="Audio Status: Green = Recording (Chalu), Grey = Off (Band)">
+          <span class="rec-dot" id="recDot"></span>
+          <span id="recStatusText">OFF</span>
+        </div>
+      </div>
+      <div class="header-btns">
+        <button class="mini-btn" id="editBtn" title="Edit or type question & get updated answer">✏️ Edit</button>
+        <button class="mini-btn" id="fontDown">A-</button>
+        <button class="mini-btn" id="fontUp">A+</button>
+        <button class="mini-btn" id="clearBtn">Clear</button>
+      </div>
+    </div>
+    <div class="popup-body" id="contentBody" title="Click question text or ✏️ Edit to fix & get new answer">
+      <span class="placeholder-text">Listening transcript yahan aayega... (Alt+I ya Alt+P daba kar bolen, ya ✏️ Edit se type karein)</span>
+    </div>
+    <div class="edit-box" id="editBox">
+      <textarea class="edit-textarea" id="questionEditor" placeholder="Galat question ko sahi karein ya naya question type karein..."></textarea>
+      <div class="edit-actions">
+        <span class="edit-hint">Enter = Get Answer • Esc = Cancel</span>
+        <div style="display:flex; gap:4px;">
+          <button class="mini-btn" id="cancelEditBtn">Cancel</button>
+          <button class="ask-btn" id="askEditedBtn">⚡ Get Answer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+    const contentBody = document.getElementById('contentBody');
+    const titleText = document.getElementById('titleText');
+    const editBtn = document.getElementById('editBtn');
+    const editBox = document.getElementById('editBox');
+    const questionEditor = document.getElementById('questionEditor');
+    const askEditedBtn = document.getElementById('askEditedBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const fontDown = document.getElementById('fontDown');
+    const fontUp = document.getElementById('fontUp');
+
+    let lastQuestionText = '';
+    let lastIsUser = false;
+    let isEditingQuestion = false;
+
+    let currentFontSize = parseFloat(localStorage.getItem('ghost_q_font_size') || '12.5');
+    contentBody.style.fontSize = currentFontSize + 'px';
+
+    function enterEditMode() {
+      isEditingQuestion = true;
+      if (editBox) editBox.classList.add('active');
+      if (contentBody.style) contentBody.style.display = 'none';
+      if (editBtn) editBtn.classList.add('active');
+      if (questionEditor) {
+        questionEditor.value = lastQuestionText || '';
+        questionEditor.focus();
+        if (typeof questionEditor.setSelectionRange === 'function') {
+          const len = questionEditor.value.length;
+          questionEditor.setSelectionRange(len, len);
+        }
+      }
+    }
+
+    function exitEditMode() {
+      isEditingQuestion = false;
+      if (editBox) editBox.classList.remove('active');
+      if (contentBody.style) contentBody.style.display = '';
+      if (editBtn) editBtn.classList.remove('active');
+      if (questionEditor && typeof questionEditor.blur === 'function') {
+        questionEditor.blur();
+      }
+    }
+
+    function submitEditedQuestion() {
+      const editedText = (questionEditor ? questionEditor.value : '').trim();
+      if (!editedText) return;
+      const previousQuestion = lastQuestionText;
+      lastQuestionText = editedText;
+      exitEditMode();
+      const tag = lastIsUser ? '🎤 You Asked (Edited):' : '✏️ Edited Question:';
+      contentBody.innerHTML = `<span class="section-tag">${tag}</span><div class="transcript-text">"${escapeHtml(editedText)}"</div>`;
+      titleText.textContent = lastIsUser ? '🎤 Your Question' : '✏️ Question (Edited)';
+      ipcRenderer.send('ask-edited-question', {
+        text: editedText,
+        isUser: lastIsUser,
+        replacedText: previousQuestion
+      });
+    }
+
+    if (editBtn) {
+      editBtn.addEventListener('click', () => {
+        if (isEditingQuestion) exitEditMode();
+        else enterEditMode();
+      });
+    }
+
+    if (cancelEditBtn) {
+      cancelEditBtn.addEventListener('click', exitEditMode);
+    }
+
+    if (askEditedBtn) {
+      askEditedBtn.addEventListener('click', submitEditedQuestion);
+    }
+
+    if (questionEditor) {
+      questionEditor.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (!e.shiftKey || e.ctrlKey || e.metaKey)) {
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          submitEditedQuestion();
+        } else if (e.key === 'Escape') {
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          exitEditMode();
+        }
+      });
+    }
+
+    // Click transcript directly to edit (if user didn't highlight text to copy)
+    contentBody.addEventListener('click', () => {
+      const sel = (typeof window.getSelection === 'function') ? window.getSelection().toString() : '';
+      if (sel && sel.length > 0) return;
+      if (lastQuestionText) enterEditMode();
+    });
+
+    fontUp.addEventListener('click', () => {
+      if (currentFontSize < 22) {
+        currentFontSize += 1.5;
+        contentBody.style.fontSize = currentFontSize + 'px';
+        if (questionEditor) questionEditor.style.fontSize = currentFontSize + 'px';
+        localStorage.setItem('ghost_q_font_size', currentFontSize);
+      }
+    });
+
+    fontDown.addEventListener('click', () => {
+      if (currentFontSize > 10) {
+        currentFontSize -= 1.5;
+        contentBody.style.fontSize = currentFontSize + 'px';
+        if (questionEditor) questionEditor.style.fontSize = currentFontSize + 'px';
+        localStorage.setItem('ghost_q_font_size', currentFontSize);
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      lastQuestionText = '';
+      lastIsUser = false;
+      exitEditMode();
+      contentBody.innerHTML = '<span class="placeholder-text">Listening transcript yahan aayega... (Alt+I ya Alt+P daba kar bolen, ya ✏️ Edit se type karein)</span>';
+      titleText.textContent = 'Question / Transcript';
+    });
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function applyTheme(themeKey) {
+      const valid = (themeKey === 'dark' || themeKey === 'glassy') ? themeKey : 'light';
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('theme-light', 'theme-dark', 'theme-glassy');
+        document.body.classList.add(`theme-${valid}`);
+      }
+    }
+    applyTheme(localStorage.getItem('ghost_theme') || 'light');
+
+    // Receive synchronized data from Controls window
+    ipcRenderer.on('sync-data', (event, data) => {
+      if (data.theme) {
+        applyTheme(data.theme);
+      }
+      if (typeof data.isRecording !== 'undefined') {
+        const ind = document.getElementById('recIndicator');
+        const txt = document.getElementById('recStatusText');
+        if (data.isRecording) {
+          if (ind) ind.classList.add('active');
+          if (txt) txt.textContent = 'REC ON';
+        } else {
+          if (ind) ind.classList.remove('active');
+          if (txt) txt.textContent = 'OFF';
+        }
+      }
+      if (data.statusText) {
+        contentBody.innerHTML = `<span class="status-msg">${escapeHtml(data.statusText)}</span>`;
+        if (data.title) titleText.textContent = data.title;
+      }
+      if (data.qText) {
+        lastQuestionText = data.qText;
+        lastIsUser = !!data.isUser;
+        exitEditMode();
+        const tag = data.isUser ? '🎤 You Whispered / Asked:' : '🎙️ Interviewer Said:';
+        contentBody.innerHTML = `<span class="section-tag">${tag}</span><div class="transcript-text">"${escapeHtml(data.qText)}"</div>`;
+        titleText.textContent = data.isUser ? '🎤 Your Question' : '🎙️ Interviewer Question';
+      } else if (data.issueText) {
+        contentBody.innerHTML = `<span class="section-tag">🔍 Code Analysis & Issue:</span><div class="transcript-text">${escapeHtml(data.issueText)}</div>`;
+        titleText.textContent = '💻 Code Issue';
+      } else if (data.codeInput) {
+        contentBody.innerHTML = `<span class="section-tag">🔍 Code Input:</span><pre><code>${escapeHtml(data.codeInput)}</code></pre>`;
+        titleText.textContent = '💻 Code Chat';
+      }
+      if (data.clearQ) {
+        clearBtn.click();
+      }
+    });
+
+    // Auto-focus on mouse hover (no click required)
+    window.addEventListener('mouseenter', () => {
+      ipcRenderer.send('window-focus-request');
+    });
+
+    // Forward 'I' / 'P' keys if pressed while this window has focus (skip when typing in editor)
+    let isIKeyDown = false;
+    let isPKeyDown = false;
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (isEditingQuestion || tag === 'TEXTAREA' || tag === 'INPUT' || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key.toLowerCase() === 'i' && !e.repeat) {
+        isIKeyDown = true;
+        ipcRenderer.send('trigger-record', 'system');
+      } else if (e.key.toLowerCase() === 'p' && !e.repeat) {
+        isPKeyDown = true;
+        ipcRenderer.send('trigger-record', 'mic');
+      } else if (e.key === 'Escape') {
+        clearBtn.click();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+      if (e.key.toLowerCase() === 'i' && isIKeyDown) {
+        isIKeyDown = false;
+        ipcRenderer.send('trigger-stop-record');
+      } else if (e.key.toLowerCase() === 'p' && isPKeyDown) {
+        isPKeyDown = false;
+        ipcRenderer.send('trigger-stop-record');
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (isIKeyDown || isPKeyDown) {
+        isIKeyDown = false;
+        isPKeyDown = false;
+        ipcRenderer.send('trigger-stop-record');
+      }
+    });
+  </script>
+</body>
+</html>

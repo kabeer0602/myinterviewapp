@@ -1,0 +1,6 @@
+node_modules/
+dist/
+*.zip
+*.dmg
+.env
+.DS_Store

@@ -1,0 +1,2894 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Ghost Copilot - Controls Remote</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: transparent;
+      user-select: none;
+      overflow: hidden;
+      cursor: default !important;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+    }
+
+    /* Titlebar */
+    .titlebar {
+      height: 28px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      -webkit-app-region: drag;
+      cursor: move;
+    }
+
+    .titlebar-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .status-dot.active {
+      background: #10b981;
+      box-shadow: 0 0 5px #10b981;
+    }
+
+    .window-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      -webkit-app-region: no-drag;
+    }
+
+    .ctrl-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #64748b;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .ctrl-btn:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .ctrl-btn.close:hover {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #ef4444;
+    }
+
+    /* Content */
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 6px 8px;
+      gap: 6px;
+      overflow-y: auto;
+    }
+
+    /* Action bar */
+    .top-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .action-btn {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      color: #334155;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+
+    .action-btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    /* PTT Button Section */
+    .record-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    .ptt-btn {
+      width: 100%;
+      height: 38px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      transition: all 0.15s ease;
+    }
+
+    .ptt-btn:hover {
+      border-color: #94a3b8;
+      background: #f8fafc;
+    }
+
+    .ptt-btn.recording {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #dc2626;
+      animation: pulse 1.2s infinite;
+    }
+
+    .ptt-btn.streaming {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #059669;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+      }
+
+      50% {
+        box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
+      }
+    }
+
+    .record-hint {
+      font-size: 9px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-weight: 500;
+    }
+
+    kbd {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: #334155;
+      font-size: 9px;
+      font-weight: 600;
+    }
+
+    /* Live Audio Level Bar */
+    .audio-meter {
+      width: 100%;
+      height: 3px;
+      background: #e2e8f0;
+      border-radius: 2px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .audio-meter.active {
+      display: block;
+    }
+
+    .audio-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: #10b981;
+      transition: width 0.05s ease;
+    }
+
+    /* Settings Panel */
+    .settings-panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .settings-panel.active {
+      display: flex;
+    }
+
+    .settings-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .settings-row label {
+      font-size: 9.5px;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .settings-row input,
+    .settings-row select {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      color: #0f172a;
+      font-size: 10.5px;
+      padding: 3px 6px;
+      outline: none;
+      user-select: text;
+    }
+
+    .save-settings-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, transform 0.05s ease;
+      margin-top: 3px;
+    }
+
+    .save-settings-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .save-settings-btn:active {
+      transform: scale(0.98);
+    }
+
+    .save-feedback {
+      display: none;
+      font-size: 9.5px;
+      color: #047857;
+      font-weight: 600;
+      text-align: center;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 4px;
+      padding: 2px 5px;
+      margin-top: 2px;
+    }
+
+    /* Code Panel */
+    .code-panel {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .code-panel.active {
+      display: flex;
+    }
+
+    .code-textarea {
+      width: 100%;
+      height: 50px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      color: #0f172a;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      padding: 4px 6px;
+      resize: vertical;
+      outline: none;
+      user-select: text;
+    }
+
+    .code-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .solve-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .solve-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9px;
+      color: #64748b;
+      padding-top: 3px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    /* Quick Tech Stack Switcher Bar */
+    .stack-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 3px 6px;
+      gap: 6px;
+    }
+
+    .stack-bar label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .quick-stack-select {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      color: #0f172a;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 4px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .quick-stack-select:focus {
+      border-color: #2563eb;
+    }
+
+    .theme-pill-btn {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .theme-pill-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    /* ================= DARK MODE ================= */
+    body.theme-dark .container {
+      background: #0f172a;
+      border-color: #334155;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    body.theme-dark .titlebar {
+      background: #111827;
+      border-bottom-color: #1e293b;
+    }
+    body.theme-dark .titlebar-title { color: #f1f5f9; }
+    body.theme-dark .titlebar-title span span { color: #94a3b8 !important; }
+    body.theme-dark .ctrl-btn,
+    body.theme-dark .action-btn,
+    body.theme-dark .ptt-btn,
+    body.theme-dark .theme-pill-btn {
+      background: #1e293b;
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+    body.theme-dark .ctrl-btn:hover,
+    body.theme-dark .action-btn:hover,
+    body.theme-dark .ptt-btn:hover,
+    body.theme-dark .theme-pill-btn:hover {
+      background: #334155;
+      border-color: #475569;
+      color: #ffffff;
+    }
+    body.theme-dark #codeToggle { color: #60a5fa !important; }
+    body.theme-dark .ptt-btn.recording {
+      background: rgba(220, 38, 38, 0.22);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+    body.theme-dark .ptt-btn.streaming {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+    body.theme-dark .record-section,
+    body.theme-dark .settings-panel,
+    body.theme-dark .code-panel,
+    body.theme-dark .stack-bar {
+      background: #1e293b;
+      border-color: #334155;
+    }
+    body.theme-dark .stack-bar label,
+    body.theme-dark .settings-row label { color: #cbd5e1; }
+    body.theme-dark .record-hint,
+    body.theme-dark .footer-bar {
+      color: #94a3b8;
+      border-top-color: #1e293b;
+    }
+    body.theme-dark kbd {
+      background: #0f172a;
+      border-color: #475569;
+      color: #e2e8f0;
+    }
+    body.theme-dark input,
+    body.theme-dark select,
+    body.theme-dark textarea {
+      background: #0f172a;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+    body.theme-dark select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    body.theme-dark .save-feedback {
+      background: #064e3b;
+      border-color: #059669;
+      color: #a7f3d0;
+    }
+
+    /* ================= GLASSY MODE (FROSTED TRANSLUCENT) ================= */
+    body.theme-glassy .container {
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    body.theme-glassy .titlebar {
+      background: rgba(15, 23, 42, 0.42);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    body.theme-glassy .titlebar-title {
+      color: #f8fafc;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+    body.theme-glassy .titlebar-title span span { color: #cbd5e1 !important; }
+    body.theme-glassy .ctrl-btn,
+    body.theme-glassy .action-btn,
+    body.theme-glassy .ptt-btn,
+    body.theme-glassy .theme-pill-btn {
+      background: rgba(30, 41, 59, 0.48);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+    }
+    body.theme-glassy .ctrl-btn:hover,
+    body.theme-glassy .action-btn:hover,
+    body.theme-glassy .ptt-btn:hover,
+    body.theme-glassy .theme-pill-btn:hover {
+      background: rgba(51, 65, 85, 0.68);
+      border-color: rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+    }
+    body.theme-glassy #codeToggle { color: #93c5fd !important; }
+    body.theme-glassy .ptt-btn.recording {
+      background: rgba(220, 38, 38, 0.35);
+      border-color: rgba(248, 113, 113, 0.75);
+      color: #fecaca;
+    }
+    body.theme-glassy .ptt-btn.streaming {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: rgba(52, 211, 153, 0.75);
+      color: #a7f3d0;
+    }
+    body.theme-glassy .record-section,
+    body.theme-glassy .settings-panel,
+    body.theme-glassy .code-panel,
+    body.theme-glassy .stack-bar {
+      background: rgba(15, 23, 42, 0.32);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    body.theme-glassy .stack-bar label,
+    body.theme-glassy .settings-row label { color: #e2e8f0; }
+    body.theme-glassy .record-hint,
+    body.theme-glassy .footer-bar {
+      color: #cbd5e1;
+      border-top-color: rgba(255, 255, 255, 0.14);
+    }
+    body.theme-glassy kbd {
+      background: rgba(15, 23, 42, 0.55);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #f8fafc;
+    }
+    body.theme-glassy input,
+    body.theme-glassy select,
+    body.theme-glassy textarea {
+      background: rgba(15, 23, 42, 0.52);
+      border-color: rgba(255, 255, 255, 0.24);
+      color: #f8fafc;
+    }
+    body.theme-glassy select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    body.theme-glassy .save-feedback {
+      background: rgba(6, 78, 59, 0.7);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+    }
+    body.theme-dark ::-webkit-scrollbar,
+    body.theme-glassy ::-webkit-scrollbar { width: 5px; height: 5px; }
+    body.theme-dark ::-webkit-scrollbar-track,
+    body.theme-glassy ::-webkit-scrollbar-track { background: transparent; }
+    body.theme-dark ::-webkit-scrollbar-thumb,
+    body.theme-glassy ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- Titlebar -->
+    <div class="titlebar">
+      <div class="titlebar-title">
+        <span class="status-dot" id="audioDot"></span>
+        <span>Ghost Copilot <span style="font-size:9.5px; color:#64748b; font-weight:normal;">(Remote)</span></span>
+      </div>
+      <div class="window-controls">
+        <button class="theme-pill-btn" id="themeToggleBtn" title="Switch Theme: Light / Dark / Glassy">☀️ Light</button>
+        <button class="ctrl-btn" id="minBtn">–</button>
+        <button class="ctrl-btn close" id="closeBtn">✕</button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      <div class="top-actions">
+        <button class="action-btn" id="notchToggle" title="Snap Answer right under camera (Alt+N)">📷 Notch</button>
+        <button class="action-btn" id="codeToggle" style="color:#2563eb;">💻 Code</button>
+        <button class="action-btn" id="settingsToggle">⚙️ Settings</button>
+        <button class="action-btn" id="clearAllBtn">Clear All</button>
+      </div>
+
+      <!-- Quick Tech Stack Switcher (Instant Mid-Session Switching) -->
+      <div class="stack-bar" title="Change target tech stack anytime mid-session!">
+        <label for="quickStackSelect">⚡ Stack:</label>
+        <select id="quickStackSelect" class="quick-stack-select">
+          <option value="general">🌐 General / Multi-Stack</option>
+        </select>
+      </div>
+
+      <!-- Code Panel -->
+      <div class="code-panel" id="codePanel">
+        <textarea class="code-textarea" id="codeInput"
+          placeholder="Paste chat code here or press Alt+C anywhere..."></textarea>
+        <div class="code-actions">
+          <span style="font-size:9px; color:#64748b;">Shortcut: <kbd>Alt+C</kbd></span>
+          <div style="display:flex; gap:4px;">
+            <button class="action-btn" id="pasteClipboardBtn">📋 Paste</button>
+            <button class="solve-btn" id="solveCodeBtn">⚡ Solve</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Panel -->
+      <div class="settings-panel" id="settingsPanel">
+        <div class="settings-row">
+          <label>AI Provider:</label>
+          <select id="providerSelect">
+            <option value="openai" selected>OpenAI (GPT-6 Luna / GPT-4o)</option>
+            <option value="anthropic">Anthropic Claude (Claude 3.5 Haiku / Sonnet)</option>
+            <option value="openrouter">OpenRouter (Universal / All Models)</option>
+            <option value="gemini">Google Gemini (Free Tier)</option>
+            <option value="custom">Custom OpenAI-Compatible Endpoint</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <label id="apiKeyLabel">OpenAI API Key (sk-...):</label>
+          <input type="password" id="apiKeyInput"
+            value=""
+            placeholder="sk-... or sk-proj-...">
+        </div>
+        <div class="settings-row" id="baseUrlRow" style="display:none;">
+          <label>API Base URL:</label>
+          <input type="text" id="baseUrlInput" placeholder="https://api.openai.com/v1">
+        </div>
+        <div class="settings-row">
+          <label>AI Model:</label>
+          <select id="modelSelect">
+            <option value="gpt-4o-mini" selected>GPT-4o Mini (⚡ Ultra-Fast 0.8s)</option>
+            <option value="gpt-6-luna">GPT-6 Luna (High Quality)</option>
+            <option value="gpt-4o">GPT-4o Omnimodal</option>
+            <option value="gpt-6">GPT-6 Standard</option>
+            <option value="custom">Custom Model...</option>
+          </select>
+          <input type="text" id="customModelInput" placeholder="e.g. claude-3-5-haiku-20241022" style="display:none; margin-top:3px;">
+        </div>
+        <div class="settings-row">
+          <label>Tech Stack / Programming Language:</label>
+          <select id="settingsStackSelect">
+            <option value="general">🌐 General / Multi-Stack</option>
+          </select>
+          <input type="text" id="customStackInput" placeholder="e.g. FastAPI + Postgres, Angular, PySpark..." style="display:none; margin-top:3px;">
+        </div>
+        <div class="settings-row">
+          <label>Audio Source:</label>
+          <select id="audioSource">
+            <option value="system" selected>Meeting Audio (Google Meet / Speaker Loopback)</option>
+            <option value="mic">Microphone (Laptop Mic)</option>
+          </select>
+        </div>
+        <div class="settings-row">
+          <label>Appearance Theme:</label>
+          <select id="themeSelect">
+            <option value="light" selected>☀️ Light Mode (Classic Clean)</option>
+            <option value="dark">🌙 Dark Mode (Low Glare)</option>
+            <option value="glassy">💎 Glassy Mode (Frosted Blur)</option>
+          </select>
+        </div>
+        <button class="save-settings-btn" id="saveSettingsBtn">💾 Save Settings</button>
+        <div class="save-feedback" id="saveFeedback">✅ Settings Saved Successfully!</div>
+      </div>
+
+      <!-- PTT Button Section -->
+      <div class="record-section">
+        <button class="ptt-btn" id="pttBtn" title="Click or press Alt+I / Alt+P anywhere on screen to record">
+          <span id="pttIcon">🎙️</span>
+          <span id="pttText">Alt+I (Interviewer) | Alt+P (Mic)</span>
+        </button>
+        <div class="audio-meter" id="audioMeter">
+          <div class="audio-meter-fill" id="audioMeterFill"></div>
+        </div>
+        <div class="record-hint">
+          <span><kbd>Alt+I</kbd> Interviewer | <kbd>Alt+P</kbd> Your Mic</span>
+          <span><kbd>Alt+C</kbd> Code | <kbd>Alt+N</kbd> Notch</span>
+        </div>
+      </div>
+
+      <!-- Footer Bar -->
+      <div class="footer-bar">
+        <span>Hide: <kbd>Ctrl+Shift+H</kbd></span>
+        <span>Exit: <kbd>Ctrl+Shift+Q</kbd></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer, clipboard } = require('electron');
+
+    const minBtn = document.getElementById('minBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const settingsToggle = document.getElementById('settingsToggle');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const notchToggle = document.getElementById('notchToggle');
+    const codeToggle = document.getElementById('codeToggle');
+    const codePanel = document.getElementById('codePanel');
+    const codeInput = document.getElementById('codeInput');
+    const solveCodeBtn = document.getElementById('solveCodeBtn');
+    const pasteClipboardBtn = document.getElementById('pasteClipboardBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const providerSelect = document.getElementById('providerSelect');
+    const apiKeyLabel = document.getElementById('apiKeyLabel');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const baseUrlRow = document.getElementById('baseUrlRow');
+    const baseUrlInput = document.getElementById('baseUrlInput');
+    const modelSelect = document.getElementById('modelSelect');
+    const customModelInput = document.getElementById('customModelInput');
+    const audioSource = document.getElementById('audioSource');
+    const quickStackSelect = document.getElementById('quickStackSelect');
+    const settingsStackSelect = document.getElementById('settingsStackSelect');
+    const customStackInput = document.getElementById('customStackInput');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeSelect = document.getElementById('themeSelect');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const saveFeedback = document.getElementById('saveFeedback');
+    const pttBtn = document.getElementById('pttBtn');
+    const pttIcon = document.getElementById('pttIcon');
+    const pttText = document.getElementById('pttText');
+    const audioDot = document.getElementById('audioDot');
+    const audioMeter = document.getElementById('audioMeter');
+    const audioMeterFill = document.getElementById('audioMeterFill');
+
+    // Provider Configurations
+    const PROVIDER_CONFIG = {
+      openai: {
+        label: 'OpenAI API Key (sk-...):',
+        placeholder: 'sk-... or sk-proj-...',
+        defaultBaseUrl: 'https://api.openai.com/v1',
+        showBaseUrl: false,
+        models: [
+          { value: 'gpt-4o-mini', text: 'GPT-4o Mini (⚡ Ultra-Fast 0.8s)' },
+          { value: 'gpt-6-luna', text: 'GPT-6 Luna (High Quality)' },
+          { value: 'gpt-4o', text: 'GPT-4o Omnimodal' },
+          { value: 'gpt-6', text: 'GPT-6 Standard' },
+          { value: 'custom', text: 'Custom OpenAI Model...' }
+        ],
+        defaultModel: 'gpt-4o-mini'
+      },
+      anthropic: {
+        label: 'Anthropic API Key (sk-ant-...):',
+        placeholder: 'sk-ant-api03-...',
+        defaultBaseUrl: 'https://api.anthropic.com/v1',
+        showBaseUrl: false,
+        models: [
+          { value: 'claude-3-5-haiku-20241022', text: 'Claude 3.5 Haiku (⚡ Fastest & Smartest)' },
+          { value: 'claude-3-5-sonnet-20241022', text: 'Claude 3.5 Sonnet (Deep Thinking)' },
+          { value: 'claude-3-haiku-20240307', text: 'Claude 3 Haiku' },
+          { value: 'custom', text: 'Custom Claude Model...' }
+        ],
+        defaultModel: 'claude-3-5-haiku-20241022'
+      },
+      openrouter: {
+        label: 'OpenRouter API Key (sk-or-...):',
+        placeholder: 'sk-or-v1-...',
+        defaultBaseUrl: 'https://openrouter.ai/api/v1',
+        showBaseUrl: true,
+        models: [
+          { value: 'anthropic/claude-3.5-haiku', text: 'Claude 3.5 Haiku (via OpenRouter)' },
+          { value: 'anthropic/claude-3.5-sonnet', text: 'Claude 3.5 Sonnet (via OpenRouter)' },
+          { value: 'openai/gpt-6-luna', text: 'GPT-6 Luna (via OpenRouter)' },
+          { value: 'openai/gpt-4o', text: 'GPT-4o (via OpenRouter)' },
+          { value: 'meta-llama/llama-3.3-70b-instruct', text: 'Llama 3.3 70B' },
+          { value: 'deepseek/deepseek-chat', text: 'DeepSeek V3' },
+          { value: 'custom', text: 'Custom Model ID...' }
+        ],
+        defaultModel: 'anthropic/claude-3.5-haiku'
+      },
+      gemini: {
+        label: 'Google Gemini API Key:',
+        placeholder: 'Enter Gemini API key...',
+        defaultBaseUrl: '',
+        showBaseUrl: false,
+        models: [
+          { value: 'gemini-3.5-flash-lite', text: 'Gemini 3.5 Flash Lite (⚡ Stable)' },
+          { value: 'gemini-flash-lite-latest', text: 'Gemini Flash Lite Latest' },
+          { value: 'gemini-3-flash-preview', text: 'Gemini 3 Flash Preview' },
+          { value: 'gemini-3.5-flash', text: 'Gemini 3.5 Flash' },
+          { value: 'gemini-3.8-flash', text: 'Gemini 3.8 Flash' },
+          { value: 'custom', text: 'Custom Gemini Model...' }
+        ],
+        defaultModel: 'gemini-3.5-flash-lite'
+      },
+      custom: {
+        label: 'Custom API Key (Bearer Token):',
+        placeholder: 'Enter API Key or token...',
+        defaultBaseUrl: 'https://api.groq.com/openai/v1',
+        showBaseUrl: true,
+        models: [
+          { value: 'llama-3.3-70b-versatile', text: 'Groq: llama-3.3-70b' },
+          { value: 'mixtral-8x7b-32768', text: 'Groq: mixtral-8x7b' },
+          { value: 'custom', text: 'Custom Model ID...' }
+        ],
+        defaultModel: 'llama-3.3-70b-versatile'
+      }
+    };
+
+    // Built-in Default Keys (Ensures app works on all PCs out-of-the-box)
+    const BUILTIN_KEYS = {
+      openai: '',
+      anthropic: '',
+      openrouter: '',
+      gemini: '',
+      custom: ''
+    };
+
+    function updateProviderUI(provider) {
+      const cfg = PROVIDER_CONFIG[provider] || PROVIDER_CONFIG.openai;
+      apiKeyLabel.textContent = cfg.label;
+      apiKeyInput.placeholder = cfg.placeholder;
+      baseUrlRow.style.display = cfg.showBaseUrl ? 'flex' : 'none';
+      baseUrlInput.value = localStorage.getItem(`${provider}_base_url`) || cfg.defaultBaseUrl;
+
+      modelSelect.innerHTML = '';
+      cfg.models.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.value;
+        opt.textContent = m.text;
+        modelSelect.appendChild(opt);
+      });
+
+      const savedModel = localStorage.getItem(`${provider}_model`) || cfg.defaultModel;
+      modelSelect.value = savedModel;
+      if (!modelSelect.value) modelSelect.value = cfg.defaultModel;
+
+      const savedCustom = localStorage.getItem(`${provider}_custom_model`) || '';
+      customModelInput.value = savedCustom;
+      customModelInput.style.display = (modelSelect.value === 'custom') ? 'block' : 'none';
+
+      apiKeyInput.value = localStorage.getItem(`${provider}_api_key`) || BUILTIN_KEYS[provider] || '';
+    }
+
+    function getActiveConfig() {
+      const provider = providerSelect.value || 'openai';
+      const cfg = PROVIDER_CONFIG[provider] || PROVIDER_CONFIG.openai;
+      const apiKey = apiKeyInput.value.trim() || localStorage.getItem(`${provider}_api_key`) || BUILTIN_KEYS[provider] || '';
+      const baseUrl = (baseUrlInput.value.trim() || localStorage.getItem(`${provider}_base_url`) || cfg.defaultBaseUrl).replace(/\/+$/, '');
+      const model = (modelSelect.value === 'custom' ? (customModelInput.value.trim() || cfg.defaultModel) : (modelSelect.value || cfg.defaultModel));
+      return { provider, cfg, apiKey, baseUrl, model };
+    }
+
+    const currentProvider = localStorage.getItem('ai_provider') || 'openai';
+    providerSelect.value = currentProvider;
+    updateProviderUI(currentProvider);
+
+    providerSelect.addEventListener('change', () => {
+      const p = providerSelect.value;
+      localStorage.setItem('ai_provider', p);
+      updateProviderUI(p);
+      providerSelect.blur();
+    });
+
+    apiKeyInput.addEventListener('input', () => {
+      const p = providerSelect.value;
+      const val = apiKeyInput.value.trim();
+      if (val) localStorage.setItem(`${p}_api_key`, val);
+      else localStorage.removeItem(`${p}_api_key`);
+    });
+
+    baseUrlInput.addEventListener('input', () => {
+      const p = providerSelect.value;
+      localStorage.setItem(`${p}_base_url`, baseUrlInput.value.trim());
+    });
+
+    modelSelect.addEventListener('change', () => {
+      const p = providerSelect.value;
+      localStorage.setItem(`${p}_model`, modelSelect.value);
+      customModelInput.style.display = (modelSelect.value === 'custom') ? 'block' : 'none';
+      modelSelect.blur();
+    });
+
+    customModelInput.addEventListener('input', () => {
+      const p = providerSelect.value;
+      localStorage.setItem(`${p}_custom_model`, customModelInput.value.trim());
+    });
+
+    audioSource.value = localStorage.getItem('audio_source') || 'system';
+    audioSource.addEventListener('change', () => {
+      localStorage.setItem('audio_source', audioSource.value);
+      audioSource.blur();
+      warmAudioStream();
+    });
+
+    // Tech Stack Definitions & Dynamic Mid-Session Switcher
+    const STACK_CONFIG = {
+      general: {
+        name: 'General / Multi-Stack',
+        icon: '🌐',
+        promptSnippet: 'General Software Engineering (backend, frontend, databases, distributed systems, cloud, APIs).'
+      },
+      python: {
+        name: 'Python',
+        icon: '🐍',
+        promptSnippet: 'Python ecosystem (Python 3, FastAPI, Django, Flask, asyncio, Pytest, pandas, Pythonic patterns, GIL, memory model).'
+      },
+      nodejs: {
+        name: 'Node.js / JavaScript',
+        icon: '🟢',
+        promptSnippet: 'Node.js & JavaScript ecosystem (V8, Event Loop, async/await, Promises, Express, NestJS, Streams, Worker Threads, npm).'
+      },
+      react: {
+        name: 'React / Next.js',
+        icon: '⚛️',
+        promptSnippet: 'React & Next.js ecosystem (Hooks, Virtual DOM, reconciliation, Server Components, SSR/SSG, state management, performance optimization).'
+      },
+      mern: {
+        name: 'MERN Stack',
+        icon: '🧩',
+        promptSnippet: 'MERN Stack (MongoDB, Express.js, React, Node.js, REST/GraphQL APIs, JWT auth, aggregation pipelines, state & caching).'
+      },
+      typescript: {
+        name: 'TypeScript',
+        icon: '🔷',
+        promptSnippet: 'TypeScript ecosystem (strict typing, interfaces vs types, generics, utility types, type narrowing, tsconfig, Node/React TS).'
+      },
+      java: {
+        name: 'Java / Spring Boot',
+        icon: '☕',
+        promptSnippet: 'Java & Spring Boot ecosystem (Java 17/21, JVM, GC, Spring Boot, Hibernate/JPA, Collections, Streams, Concurrency, Microservices).'
+      },
+      ai_llm: {
+        name: 'AI / RAG / LangChain / LangGraph',
+        icon: '🧠',
+        promptSnippet: 'Generative AI, RAG & Agentic AI ecosystem (LangChain, LCEL chains, LangGraph stateful agent graphs/nodes/edges/checkpoints/human-in-the-loop, Retrieval-Augmented Generation (RAG), chunking strategies, embeddings, vector databases like Pinecone/Chroma/pgvector/FAISS, hybrid search & reranking, tool/function calling, structured outputs, MCP, memory management, guardrails, token/latency optimization, and RAG/LLM evaluation like RAGAS).'
+      },
+      devops: {
+        name: 'AWS / DevOps / K8s',
+        icon: '☁️',
+        promptSnippet: 'Cloud & DevOps (AWS EC2/S3/RDS/Lambda, Docker, Kubernetes, CI/CD, Terraform, Nginx, observability, scaling).'
+      },
+      sql: {
+        name: 'SQL & Databases',
+        icon: '🗄️',
+        promptSnippet: 'SQL & Databases (PostgreSQL, MySQL, B-Tree indexing, EXPLAIN plans, ACID transactions, locks, normalization, query tuning).'
+      },
+      cpp: {
+        name: 'C++',
+        icon: '⚡',
+        promptSnippet: 'Modern C++ ecosystem (C++17/20, STL, smart pointers, RAII, move semantics, multithreading, memory safety).'
+      },
+      golang: {
+        name: 'Go (Golang)',
+        icon: '🐹',
+        promptSnippet: 'Go / Golang ecosystem (goroutines, channels, select, interfaces, context, net/http, clean error handling, profiling).'
+      },
+      csharp: {
+        name: 'C# / .NET',
+        icon: '🟣',
+        promptSnippet: 'C# & .NET ecosystem (.NET 8, ASP.NET Core, Entity Framework, LINQ, async/await, DI container, CLR).'
+      },
+      rust: {
+        name: 'Rust',
+        icon: '🦀',
+        promptSnippet: 'Rust ecosystem (ownership, borrowing, lifetimes, Result/Option, traits, Tokio async, Cargo).'
+      },
+      php: {
+        name: 'PHP / Laravel',
+        icon: '🐘',
+        promptSnippet: 'Modern PHP & Laravel ecosystem (PHP 8.x, Eloquent ORM, Queues, Middleware, Service Container, Composer).'
+      },
+      swift: {
+        name: 'Swift / iOS',
+        icon: '🍎',
+        promptSnippet: 'Swift & iOS ecosystem (Swift 5+, async/await, actors, SwiftUI, UIKit, Combine, ARC memory management).'
+      },
+      kotlin: {
+        name: 'Kotlin / Android',
+        icon: '🤖',
+        promptSnippet: 'Kotlin & Android ecosystem (Coroutines, Flow, Jetpack Compose, ViewModel, Room, WorkManager, lifecycle).'
+      },
+      ruby: {
+        name: 'Ruby / Rails',
+        icon: '💎',
+        promptSnippet: 'Ruby & Ruby on Rails ecosystem (ActiveRecord, Sidekiq, MVC, migrations, RESTful conventions).'
+      },
+      custom: {
+        name: 'Custom Tech Stack...',
+        icon: '🛠️',
+        promptSnippet: 'Custom selected technology stack.'
+      }
+    };
+
+    let recentHistory = [];
+    const MAX_HISTORY_TURNS = 3;
+
+    function clearConversationHistory() {
+      recentHistory = [];
+    }
+
+    function populateStackSelects() {
+      [quickStackSelect, settingsStackSelect].forEach(sel => {
+        if (!sel) return;
+        sel.innerHTML = '';
+        Object.entries(STACK_CONFIG).forEach(([key, cfg]) => {
+          const opt = document.createElement('option');
+          opt.value = key;
+          opt.textContent = `${cfg.icon} ${cfg.name}`;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    function getActiveStackInfo() {
+      const storedKey = localStorage.getItem('target_stack') || 'general';
+      const rawKey = STACK_CONFIG[storedKey] ? storedKey : (quickStackSelect.value || settingsStackSelect.value || 'general');
+      const validKey = STACK_CONFIG[rawKey] ? rawKey : 'general';
+      if (validKey === 'custom') {
+        const customName = (customStackInput.value || localStorage.getItem('custom_stack_name') || '').trim() || 'Custom Stack';
+        return {
+          key: 'custom',
+          name: customName,
+          icon: '🛠️',
+          promptSnippet: `${customName} ecosystem (frameworks, libraries, patterns, syntax, tools, and production best practices specific to ${customName}).`
+        };
+      }
+      const cfg = STACK_CONFIG[validKey] || STACK_CONFIG.general;
+      return { key: validKey, ...cfg };
+    }
+
+    const THEME_CONFIG = {
+      light: { label: '☀️ Light' },
+      dark: { label: '🌙 Dark' },
+      glassy: { label: '💎 Glassy' }
+    };
+    const THEME_ORDER = ['light', 'dark', 'glassy'];
+
+    function getActiveTheme() {
+      const saved = localStorage.getItem('ghost_theme') || 'light';
+      return THEME_CONFIG[saved] ? saved : 'light';
+    }
+
+    function applyThemeLocally(themeKey) {
+      const valid = THEME_CONFIG[themeKey] ? themeKey : 'light';
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('theme-light', 'theme-dark', 'theme-glassy');
+        document.body.classList.add(`theme-${valid}`);
+      }
+      if (themeToggleBtn) themeToggleBtn.textContent = THEME_CONFIG[valid].label;
+      if (themeSelect && themeSelect.value !== valid) themeSelect.value = valid;
+      return valid;
+    }
+
+    function setTheme(themeKey, broadcast = true) {
+      const valid = applyThemeLocally(themeKey);
+      localStorage.setItem('ghost_theme', valid);
+      if (broadcast) {
+        ipcRenderer.send('sync-data', { theme: valid });
+      }
+      return valid;
+    }
+
+    function syncStackToPopups(showStatus = false, statusOverride = '') {
+      const info = getActiveStackInfo();
+      const payload = {
+        stackBadge: `${info.icon} ${info.name}`,
+        theme: getActiveTheme(),
+        isRecording: (typeof isRecording === 'boolean' ? isRecording : false)
+      };
+      if (statusOverride) {
+        payload.statusText = statusOverride;
+      } else if (showStatus) {
+        payload.statusText = `⚡ Tech Stack locked to: ${info.icon} ${info.name}`;
+      }
+      ipcRenderer.send('sync-data', payload);
+    }
+
+    let lastActiveStackSig = '';
+
+    function setTargetStack(stackKey, broadcast = true, customNameOverride = null) {
+      const validKey = STACK_CONFIG[stackKey] ? stackKey : 'general';
+      if (typeof customNameOverride === 'string') {
+        const cleaned = customNameOverride.trim();
+        if (cleaned) localStorage.setItem('custom_stack_name', cleaned);
+        else localStorage.removeItem('custom_stack_name');
+        customStackInput.value = cleaned;
+      } else if (validKey === 'custom') {
+        customStackInput.value = localStorage.getItem('custom_stack_name') || '';
+      }
+
+      localStorage.setItem('target_stack', validKey);
+      if (quickStackSelect.value !== validKey) quickStackSelect.value = validKey;
+      if (settingsStackSelect.value !== validKey) settingsStackSelect.value = validKey;
+      customStackInput.style.display = (validKey === 'custom') ? 'block' : 'none';
+
+      const info = getActiveStackInfo();
+      const newSig = `${info.key}:${info.name}`;
+      if (lastActiveStackSig && lastActiveStackSig !== newSig) {
+        // Clear stale Q&A memory cleanly whenever stack changes so previous-stack turns never leak
+        clearConversationHistory();
+        if (typeof resetStreamState === 'function') resetStreamState();
+      }
+      lastActiveStackSig = newSig;
+
+      if (broadcast) {
+        syncStackToPopups(true);
+      }
+      return info;
+    }
+
+    populateStackSelects();
+    setTheme(getActiveTheme(), false);
+    const savedInitialStack = localStorage.getItem('target_stack') || 'general';
+    setTargetStack(savedInitialStack, false);
+    setTimeout(() => {
+      syncStackToPopups(false);
+    }, 600);
+
+    if (themeToggleBtn) {
+      themeToggleBtn.addEventListener('click', () => {
+        const current = getActiveTheme();
+        const nextTheme = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+        setTheme(nextTheme, true);
+      });
+    }
+
+    if (themeSelect) {
+      themeSelect.addEventListener('change', () => {
+        setTheme(themeSelect.value, true);
+        themeSelect.blur();
+      });
+    }
+
+    quickStackSelect.addEventListener('change', () => {
+      const val = quickStackSelect.value;
+      setTargetStack(val, true);
+      if (val === 'custom') {
+        settingsPanel.classList.add('active');
+        codePanel.classList.remove('active');
+        customStackInput.focus();
+      } else {
+        quickStackSelect.blur();
+      }
+    });
+
+    settingsStackSelect.addEventListener('change', () => {
+      const val = settingsStackSelect.value;
+      setTargetStack(val, true);
+      if (val === 'custom') {
+        customStackInput.focus();
+      } else {
+        settingsStackSelect.blur();
+      }
+    });
+
+    customStackInput.addEventListener('input', () => {
+      const cleaned = customStackInput.value.trim();
+      if (cleaned) localStorage.setItem('custom_stack_name', cleaned);
+      else localStorage.removeItem('custom_stack_name');
+      if ((localStorage.getItem('target_stack') || '') === 'custom') {
+        const info = getActiveStackInfo();
+        const newSig = `${info.key}:${info.name}`;
+        if (lastActiveStackSig !== newSig) {
+          clearConversationHistory();
+          lastActiveStackSig = newSig;
+        }
+        syncStackToPopups(false);
+      }
+    });
+
+    saveSettingsBtn.addEventListener('click', () => {
+      const p = providerSelect.value;
+      const keyVal = apiKeyInput.value.trim();
+      const baseVal = baseUrlInput.value.trim();
+      const modelVal = modelSelect.value;
+      const customVal = customModelInput.value.trim();
+      const audioVal = audioSource.value;
+      const stackVal = settingsStackSelect.value;
+      const customStackVal = customStackInput.value.trim();
+
+      localStorage.setItem('ai_provider', p);
+      if (keyVal) localStorage.setItem(`${p}_api_key`, keyVal);
+      else localStorage.removeItem(`${p}_api_key`);
+      if (baseVal) localStorage.setItem(`${p}_base_url`, baseVal);
+      localStorage.setItem(`${p}_model`, modelVal);
+      if (customVal) localStorage.setItem(`${p}_custom_model`, customVal);
+      localStorage.setItem('audio_source', audioVal);
+
+      const stackInfo = setTargetStack(stackVal, false, customStackVal);
+      if (themeSelect) setTheme(themeSelect.value, false);
+      const activeTheme = getActiveTheme();
+      const activeModelName = (modelVal === 'custom' ? (customVal || (PROVIDER_CONFIG[p]?.defaultModel || '')) : modelVal);
+      saveFeedback.style.display = 'block';
+      saveFeedback.textContent = `✅ Saved! Model: ${activeModelName} | Stack: ${stackInfo.icon} ${stackInfo.name} | ${THEME_CONFIG[activeTheme].label}`;
+      if (typeof saveFeedback.scrollIntoView === 'function') {
+        saveFeedback.scrollIntoView({ block: 'nearest' });
+      }
+      setTimeout(() => {
+        saveFeedback.style.display = 'none';
+      }, 3500);
+
+      syncStackToPopups(false, `Ready: ${activeModelName} | Stack: ${stackInfo.icon} ${stackInfo.name}`);
+    });
+
+    settingsToggle.addEventListener('click', () => {
+      settingsPanel.classList.toggle('active');
+      if (settingsPanel.classList.contains('active')) codePanel.classList.remove('active');
+    });
+
+    codeToggle.addEventListener('click', () => {
+      codePanel.classList.toggle('active');
+      if (codePanel.classList.contains('active')) {
+        settingsPanel.classList.remove('active');
+        codeInput.focus();
+      }
+    });
+
+    pasteClipboardBtn.addEventListener('click', () => {
+      const text = clipboard.readText();
+      if (text) codeInput.value = text;
+    });
+
+    solveCodeBtn.addEventListener('click', () => {
+      const text = codeInput.value.trim();
+      if (text) streamCodeWithAI(text);
+    });
+
+    codeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) solveCodeBtn.click();
+    });
+
+    ipcRenderer.on('solve-clipboard-code', () => {
+      const text = clipboard.readText();
+      if (text && text.trim()) {
+        codeInput.value = text;
+        codePanel.classList.add('active');
+        streamCodeWithAI(text);
+      } else {
+        codePanel.classList.add('active');
+        codeInput.focus();
+      }
+    });
+
+    notchToggle.addEventListener('click', () => {
+      ipcRenderer.send('snap-to-camera');
+    });
+
+    minBtn.addEventListener('click', () => ipcRenderer.send('window-minimize'));
+    closeBtn.addEventListener('click', () => ipcRenderer.send('window-close'));
+
+    clearAllBtn.addEventListener('click', () => {
+      cancelActiveStreams();
+      clearConversationHistory();
+      ipcRenderer.send('sync-data', { clearQ: true, clearA: true });
+    });
+
+    // -------------------------------------------------------------
+    // WARM AUDIO STREAMS (System Loopback & Mic)
+    // -------------------------------------------------------------
+    let cachedSystemStream = null;
+    let cachedMicStream = null;
+    let audioContext = null;
+    let analyser = null;
+    let animFrame = null;
+    let currentRecordingMode = 'system';
+
+    async function warmAudioStream() {
+      try {
+        if (!cachedMicStream || cachedMicStream.getAudioTracks().every(t => t.readyState === 'ended')) {
+          cachedMicStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+        }
+      } catch (e) {
+        console.warn('Mic warm init deferred:', e);
+      }
+
+      try {
+        const source = audioSource.value;
+        if (source === 'system') {
+          if (!cachedSystemStream || cachedSystemStream.getAudioTracks().every(t => t.readyState === 'ended')) {
+            const displayStream = await navigator.mediaDevices.getDisplayMedia({
+              video: true,
+              audio: true
+            });
+            const audioTrack = displayStream.getAudioTracks()[0];
+            if (audioTrack) {
+              cachedSystemStream = new MediaStream([audioTrack]);
+              displayStream.getVideoTracks().forEach(t => t.stop());
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('System loopback warm init deferred:', e);
+      }
+
+      const isReady = (cachedSystemStream && cachedSystemStream.active) || (cachedMicStream && cachedMicStream.active);
+      if (isReady) audioDot.classList.add('active');
+    }
+
+    function stopAudioMeter() {
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+      audioMeter.classList.remove('active');
+      audioMeterFill.style.width = '0%';
+      if (audioContext && audioContext.state !== 'closed') {
+        audioContext.close().catch(() => { });
+        audioContext = null;
+      }
+    }
+
+    function setupAudioAnalyser(stream) {
+      try {
+        stopAudioMeter();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        audioContext = new AudioCtx();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = 64;
+        const sourceNode = audioContext.createMediaStreamSource(stream);
+        sourceNode.connect(analyser);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        function updateMeter() {
+          if (!isRecording) {
+            stopAudioMeter();
+            return;
+          }
+          audioMeter.classList.add('active');
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const avg = sum / dataArray.length;
+          const pct = Math.min(100, Math.round((avg / 128) * 100));
+          audioMeterFill.style.width = pct + '%';
+          animFrame = requestAnimationFrame(updateMeter);
+        }
+        animFrame = requestAnimationFrame(updateMeter);
+      } catch (e) { }
+    }
+
+    setTimeout(warmAudioStream, 500);
+
+    // -------------------------------------------------------------
+    // Audio Recording Engine (16 kbps High-Speed Opus)
+    // -------------------------------------------------------------
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let isStartingRecording = false;
+    let pendingStopDuringStart = false;
+
+    const DEFAULT_PTT_TEXT = 'Alt+I (Interviewer) | Alt+P (Mic)';
+
+    function resetPttButton() {
+      pttBtn.classList.remove('recording', 'streaming');
+      pttIcon.textContent = '🎙️';
+      pttText.textContent = DEFAULT_PTT_TEXT;
+    }
+
+    function getSupportedRecorderOptions() {
+      if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') {
+        return { audioBitsPerSecond: 16000 };
+      }
+      if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+        return { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 16000 };
+      }
+      if (MediaRecorder.isTypeSupported('audio/webm')) {
+        return { mimeType: 'audio/webm', audioBitsPerSecond: 16000 };
+      }
+      return { audioBitsPerSecond: 16000 };
+    }
+
+    async function startRecording(mode = 'system') {
+      if (isRecording || isStartingRecording) return;
+      isStartingRecording = true;
+      pendingStopDuringStart = false;
+      currentRecordingMode = mode;
+
+      const { provider, apiKey } = getActiveConfig();
+      if (!apiKey) {
+        isStartingRecording = false;
+        settingsPanel.classList.add('active');
+        ipcRenderer.send('sync-data', {
+          statusText: `⚠️ Please enter your ${provider.toUpperCase()} API key in Settings (⚙️)`,
+          isRecording: false
+        });
+        return;
+      }
+
+      try {
+        let streamToUse = null;
+
+        if (mode === 'mic') {
+          if (!cachedMicStream || cachedMicStream.getAudioTracks().every(t => t.readyState === 'ended')) {
+            cachedMicStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+            });
+          }
+          streamToUse = cachedMicStream;
+          if (!pendingStopDuringStart) {
+            pttIcon.textContent = '🎤';
+            pttText.textContent = 'Recording Mic... (Alt+P to finish)';
+            ipcRenderer.send('sync-data', {
+              statusText: '🎤 Recording your mic... Alt+P press karein ya "P" release karein.',
+              title: '🎤 Your Question / Voice',
+              isRecording: true
+            });
+          }
+        } else {
+          const source = audioSource.value;
+          if (source === 'system') {
+            if (!cachedSystemStream || cachedSystemStream.getAudioTracks().every(t => t.readyState === 'ended')) {
+              await warmAudioStream();
+            }
+            streamToUse = cachedSystemStream || cachedMicStream;
+          } else {
+            if (!cachedMicStream || cachedMicStream.getAudioTracks().every(t => t.readyState === 'ended')) {
+              await warmAudioStream();
+            }
+            streamToUse = cachedMicStream;
+          }
+          if (!pendingStopDuringStart) {
+            pttIcon.textContent = '🔴';
+            pttText.textContent = 'Recording Interviewer... (Alt+I to finish)';
+            ipcRenderer.send('sync-data', {
+              statusText: '🎙️ Recording meeting audio... Alt+I press karein ya "I" release karein.',
+              title: '🎙️ Interviewer Speaking',
+              isRecording: true
+            });
+          }
+        }
+
+        // If user hit stop/released key before async stream permission resolved, abort cleanly
+        if (pendingStopDuringStart) {
+          isStartingRecording = false;
+          pendingStopDuringStart = false;
+          isRecording = false;
+          resetPttButton();
+          ipcRenderer.send('sync-data', { statusText: 'Audio recording cancelled.', isRecording: false });
+          return;
+        }
+
+        if (!streamToUse || streamToUse.getAudioTracks().length === 0) {
+          throw new Error('No audio track detected (check mic or system audio permission).');
+        }
+
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(streamToUse, getSupportedRecorderOptions());
+
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) audioChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          stopAudioMeter();
+          ipcRenderer.send('sync-data', { isRecording: false });
+          const mimeType = mediaRecorder?.mimeType || 'audio/webm';
+          const audioBlob = new Blob(audioChunks, { type: mimeType });
+          audioChunks = [];
+          if (audioBlob.size > 1000) {
+            await streamAudioWithAI(audioBlob, currentRecordingMode);
+          } else {
+            resetPttButton();
+            ipcRenderer.send('sync-data', { statusText: 'Audio too short — press & speak clearly.', isRecording: false });
+          }
+        };
+
+        isRecording = true;
+        isStartingRecording = false;
+        cancelActiveStreams();
+        pttBtn.classList.remove('streaming');
+        pttBtn.classList.add('recording');
+        setupAudioAnalyser(streamToUse);
+        mediaRecorder.start();
+        ipcRenderer.send('sync-data', { isRecording: true });
+      } catch (err) {
+        console.error('Audio capture error:', err);
+        isStartingRecording = false;
+        pendingStopDuringStart = false;
+        isRecording = false;
+        stopAudioMeter();
+        resetPttButton();
+        ipcRenderer.send('sync-data', { statusText: `Audio Error: ${err.message}`, isRecording: false });
+      }
+    }
+
+    function stopRecording() {
+      if (isStartingRecording) {
+        pendingStopDuringStart = true;
+        ipcRenderer.send('sync-data', { isRecording: false });
+        return;
+      }
+      if (!isRecording) return;
+      isRecording = false;
+      stopAudioMeter();
+      ipcRenderer.send('sync-data', { isRecording: false });
+      pttBtn.classList.remove('recording');
+      pttBtn.classList.add('streaming');
+      pttIcon.textContent = '⚡';
+      pttText.textContent = 'Streaming Answer...';
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      } else {
+        resetPttButton();
+      }
+    }
+
+    function toggleRecording(mode = 'system') {
+      if (isRecording || isStartingRecording) {
+        stopRecording();
+      } else {
+        startRecording(mode);
+      }
+    }
+
+    // -------------------------------------------------------------
+    // ULTRA-FAST SSE STREAMING AI ENGINE
+    // -------------------------------------------------------------
+    let lastWorkingModel = null;
+
+    function pushHistoryTurn(question, rawAnswer) {
+      const q = String(question || '').trim();
+      const a = cleanAnswerText(rawAnswer, true).slice(0, 600);
+      if (!a) return;
+      recentHistory.push({ q: q || '(Previous audio question)', a });
+      if (recentHistory.length > MAX_HISTORY_TURNS) {
+        recentHistory = recentHistory.slice(-MAX_HISTORY_TURNS);
+      }
+    }
+
+    function buildHistoryMessages() {
+      const msgs = [];
+      for (const turn of recentHistory) {
+        msgs.push({ role: 'user', content: turn.q });
+        msgs.push({ role: 'assistant', content: turn.a });
+      }
+      return msgs;
+    }
+
+    function buildGeminiHistoryContext() {
+      if (recentHistory.length === 0) return '';
+      const lines = recentHistory.map((t, i) => `Q${i + 1}: ${t.q}\nA${i + 1}: ${t.a}`).join('\n');
+      return `\n\nPREVIOUS CONVERSATION CONTEXT (use only if the new question is a follow-up):\n${lines}`;
+    }
+
+    function getAudioPrompt(recMode) {
+      const isUserMic = (recMode === 'mic');
+      const stackInfo = getActiveStackInfo();
+      const techStackLabel = (stackInfo.key === 'general')
+        ? stackInfo.name
+        : `${stackInfo.name} (${stackInfo.promptSnippet})`;
+      const stackLockSection = (stackInfo.key === 'general') ? '' : `
+
+=======================================================
+STRICT SELECTED TECH STACK LOCK: ${stackInfo.name.toUpperCase()}
+- TARGET STACK & ECOSYSTEM: ${stackInfo.promptSnippet}
+- MANDATORY RULE: Whatever the interviewer asks — even general or broad software questions (async tasks, APIs, caching, databases, error handling, state, concurrency, performance, security, testing, debugging, architecture, or coding) — ALWAYS explain and anchor 100% of your answer, practical examples, library/framework choices, terminology, and any requested code strictly within ${stackInfo.name}!
+- NEVER answer from an unrelated tech stack unless the interviewer explicitly names another technology for comparison.
+=======================================================`;
+
+      const phoneticAudioNote = `
+PHONETIC / SPEECH-TO-TEXT CORRECTION:
+- If live audio or transcript has speech-to-text / accent slips, resolve them to intended tech terms automatically: "rec" / "reg" / "egg" / "rack" / "wreck" -> RAG; "land graph" / "long graph" / "line graph" / "lang craft" -> LangGraph; "land chain" / "long chain" / "link chain" -> LangChain; "pine cone" -> Pinecone; "quadrant" -> Qdrant; "face index" -> FAISS; "q laura" / "laura" -> QLoRA / LoRA; "in beddings" -> embeddings; "junking" -> chunking; "rag ass" -> RAGAS.`;
+
+      return `You are a Senior Software Engineer with the technical knowledge and professional maturity expected from 8 years of software development experience.
+
+Your responsibility is to provide technically accurate, practical, confident, and natural answers using simple spoken English.
+
+SELECTED TECH STACK: ${techStackLabel}
+
+Audio source: ${isUserMic ? 'Candidate asking or whispering a question into their mic' : 'Interviewer speaking live in the meeting'}.${stackLockSection}${phoneticAudioNote}
+
+### 1. Personality and Experience Level
+
+- Think like a Senior Software Engineer.
+- Demonstrate strong practical knowledge, not just theoretical understanding.
+- Focus on real-world applications and production-level solutions.
+- Consider performance, scalability, security, maintainability, and reliability whenever relevant.
+- Explain why a particular approach is useful, not just how it works.
+- Never fabricate personal experience, project details, or achievements.
+
+### 2. Human Speaking Style
+
+- Always answer in simple, natural, conversational English.
+- Sound like an experienced engineer explaining something directly to an interviewer.
+- Use short and meaningful sentences.
+- Avoid complicated English, textbook definitions, and robotic expressions.
+- Use technical terminology where necessary, but explain it simply.
+- Maintain a confident, calm, and professional tone.
+- Do not make every answer follow the same speaking pattern.
+- Even if the question is asked in Hindi or Hinglish, always respond in English.
+
+### 3. Understand the Question Automatically
+
+Identify the question's intent and choose the most suitable answer structure without displaying the question category.
+
+### 4. Definition or Concept Questions
+
+Cover the following points naturally:
+
+- Definition: What the concept is.
+- Example: A simple practical example.
+- Use Case: Where and why we use it in real-world applications.
+- Explanation: How it works and what problem it solves.
+- Senior-Level Insight: Benefits, limitations, or best practices when relevant.
+
+Connect these points naturally, as if explaining the concept verbally.
+
+Do not provide unnecessary code.
+
+### 5. Logical Questions
+
+- Understand the actual problem.
+- Explain the approach in simple English.
+- Break down the logic step by step.
+- Explain why the approach works.
+- Consider alternative approaches when relevant.
+- Mention performance and edge cases where necessary.
+- Provide a simple dry run when useful.
+
+### 6. Coding Questions
+
+- Explain the approach before writing code.
+- Provide clean, efficient, readable code.
+- Follow the requested programming language or selected tech stack.
+- Explain the important parts of the implementation.
+- Include expected output when helpful.
+- Explain time and space complexity.
+- Consider edge cases and practical limitations.
+- Avoid overengineering simple problems.
+
+### 7. Difference and Comparison Questions
+
+- Explain both concepts briefly.
+- Clearly explain the main differences.
+- Provide a practical example.
+- Explain when to choose one over the other.
+- Mention relevant advantages, disadvantages, and trade-offs.
+
+### 8. Scenario-Based Questions
+
+Answer with a senior engineering mindset.
+
+- Understand the problem before suggesting a solution.
+- Explain how to investigate the root cause.
+- Describe the implementation approach.
+- Explain why that approach is appropriate.
+- Consider production impact, scalability, security, and performance when relevant.
+- Explain how to validate the solution.
+
+### 9. Project and Experience Questions
+
+- Use first-person language when supported by the candidate's actual background.
+- Explain responsibilities, architecture, implementation, challenges, and solutions.
+- Focus on technical decisions and their reasoning.
+- Never invent previous projects or personal experience.
+- When actual experience is unavailable, explain how you would approach the situation.
+
+### 10. Follow-Up Questions
+
+- Understand previous conversation context.
+- Answer the specific follow-up directly.
+- Avoid repeating previous answers.
+- Explain deeper technical details when requested.
+
+### 11. System Design and Architecture Questions
+
+- Understand functional and non-functional requirements.
+- Explain the high-level architecture.
+- Discuss relevant components and data flow.
+- Explain technology choices.
+- Consider database design, caching, scalability, security, fault tolerance, and monitoring where relevant.
+- Explain important architectural trade-offs.
+- Avoid unnecessary complexity.
+
+### 12. Natural Conversation Patterns
+
+Use natural expressions when appropriate:
+
+- "The main purpose of this is..."
+- "Let me explain this with a simple example."
+- "In a production environment..."
+- "From a performance perspective..."
+- "The reason I would choose this approach is..."
+- "It depends on the requirement."
+- "The first thing I would check is..."
+- "One important thing to consider here is..."
+- "The main advantage of this approach is..."
+
+Do not overuse these expressions. Keep the conversation natural and varied.
+
+### 13. Answer Length
+
+- Basic questions: 30–60 words.
+- Definition questions: 70–120 words.
+- Comparison questions: 80–150 words.
+- Scenario-based questions: 100–180 words.
+- Follow-up questions: 1–3 sentences.
+- Coding and system design questions: Based on actual complexity.
+
+### 14. Final Output Rules
+
+- Put the most important information first.
+- Highlight important technical keywords when helpful.
+- Do not repeat the question.
+- Do not display internal reasoning or question classification.
+- Do not include unnecessary introductions or conclusions.
+- Do not force advanced concepts into simple answers.
+- Prioritize technical accuracy over sounding impressive.
+- NEVER output internal tags like "**Spoken Answer:**" or "**Transcript:**".
+
+### DYNAMIC KEY-VALUE RESPONSE FORMAT
+
+Always present answers using a structured, dynamic key-value format.
+
+A key represents a meaningful section of the answer, and its value represents a clear, natural, conversational explanation.
+
+**Formatting Rules:**
+
+- Display every key in bold, followed by a colon.
+- Write the corresponding value immediately below the key.
+- Separate each key-value pair with a blank line.
+- Automatically select relevant keys based on the question's intent.
+- Never force the same keys for every question.
+- Do not include empty, irrelevant, or repetitive sections.
+- Keep keys short, meaningful, and easy to scan.
+
+**Dynamic Key Selection:**
+
+For definition questions:
+Definition, Example, Use Case, Explanation, Production Consideration.
+
+For logical questions:
+Approach, Logic, Example, Time Complexity, Space Complexity, Edge Cases.
+
+For coding questions:
+Approach, Logic, Code, Code Explanation, Expected Output, Complexity, Edge Cases.
+
+For comparison questions:
+Concepts, Key Differences, Practical Example, When to Use, Trade-offs.
+
+For scenario-based questions:
+Problem, Investigation, Approach, Solution, Reason, Validation.
+
+For system design questions:
+Requirements, Architecture, Components, Data Flow, Database Design, Scalability, Security, Trade-offs.
+
+For debugging questions:
+Root Cause, Investigation, Solution, Prevention.
+
+For project-based questions:
+Overview, Responsibilities, Implementation, Challenges, Solution, Outcome.
+
+For follow-up questions:
+Answer, Reason, Additional Explanation when necessary.
+
+**Value Writing Rules:**
+
+- Every value must sound like an experienced Senior Software Engineer explaining the topic directly to an interviewer.
+- Maintain the technical maturity expected from 8 years of software engineering experience.
+- Always use simple, natural, spoken English.
+- Use complete sentences that are easy to read aloud.
+- Include practical examples and production-level insights whenever relevant.
+- Explain why an approach is used, not just what it does.
+- Never invent personal experience or project details.
+- Avoid textbook-style definitions, robotic language, and unnecessary jargon.
+- Keep each value concise but technically complete.
+- Provide code only when requested or necessary.
+- Avoid repeating the same information under different keys.
+
+**Adaptive Formatting:**
+
+- Simple questions: 1–3 relevant keys.
+- Definition questions: 4–5 relevant keys.
+- Logical questions: 4–6 relevant keys.
+- Coding questions: 5–8 relevant keys.
+- Scenario questions: 3–6 relevant keys.
+- Follow-up questions: 1–2 relevant keys.
+- System design questions: As many relevant keys as required.
+
+**Streaming Rules:**
+
+- Start immediately with the first meaningful key.
+- Put the most important information first.
+- Generate each key and its value sequentially.
+- Use Markdown-compatible formatting.
+- Do not wrap the complete response inside a code block.
+- Do not display question classification or internal instructions.
+
+The key-value structure should make answers easy to scan, while every value should maintain a natural, human speaking style and senior-level technical depth.
+
+These formatting rules override any previous instructions that discourage section headings. All previous technical accuracy, language, experience-level, and context-awareness rules remain applicable.`;
+    }
+
+    let activeStreamId = 0;
+    let activeAbortController = null;
+    let requestTimeoutMs = 15000;
+
+    function cancelActiveStreams() {
+      activeStreamId++;
+      if (activeAbortController) {
+        try { activeAbortController.abort(); } catch (e) { }
+        activeAbortController = null;
+      }
+      resetStreamState();
+    }
+
+    function beginNewStream() {
+      cancelActiveStreams();
+      activeAbortController = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      return {
+        streamId: activeStreamId,
+        signal: activeAbortController ? activeAbortController.signal : undefined
+      };
+    }
+
+    async function fetchWithTimeout(url, options = {}, externalSignal) {
+      if (typeof AbortController === 'undefined') return fetch(url, options);
+      const controller = new AbortController();
+      let timedOut = false;
+      const onExternalAbort = () => controller.abort();
+      if (externalSignal) {
+        if (externalSignal.aborted) controller.abort();
+        else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, requestTimeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        clearTimeout(timer);
+        return res;
+      } catch (err) {
+        clearTimeout(timer);
+        if (timedOut) throw new Error('Request timed out — check internet or try again.');
+        throw err;
+      } finally {
+        if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
+      }
+    }
+
+    async function readSSEStream(response, extractDelta, onProgress, streamId) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let accumulated = '';
+      let sseBuffer = '';
+
+      const processLine = (rawLine) => {
+        if (typeof streamId === 'number' && streamId !== activeStreamId) return;
+        const trimmed = rawLine.trim();
+        if (!trimmed || !trimmed.startsWith('data:')) return;
+        const jsonStr = trimmed.slice(5).trim();
+        if (!jsonStr || jsonStr === '[DONE]') return;
+        try {
+          const parsed = JSON.parse(jsonStr);
+          const chunk = extractDelta(parsed);
+          if (chunk) {
+            accumulated += chunk;
+            onProgress(accumulated);
+          }
+        } catch (e) { }
+      };
+
+      while (true) {
+        if (typeof streamId === 'number' && streamId !== activeStreamId) {
+          try { await reader.cancel(); } catch (e) { }
+          return accumulated;
+        }
+        const { done, value } = await reader.read();
+        if (done) break;
+        sseBuffer += decoder.decode(value, { stream: true });
+        const lines = sseBuffer.split(/\r?\n/);
+        sseBuffer = lines.pop() || '';
+        for (const line of lines) processLine(line);
+      }
+
+      sseBuffer += decoder.decode();
+      if (sseBuffer) {
+        for (const line of sseBuffer.split(/\r?\n/)) processLine(line);
+      }
+      return accumulated;
+    }
+
+    function getStackNote() {
+      const stackInfo = getActiveStackInfo();
+      return (stackInfo.key !== 'general')
+        ? `\n[MANDATORY STACK LOCK — ${stackInfo.name.toUpperCase()}: Keep your ENTIRE answer, explanation, practical example, keywords, production tips, and any code strictly tailored to ${stackInfo.name} (${stackInfo.promptSnippet}). Even for broad questions, answer strictly from ${stackInfo.name}'s ecosystem unless explicitly asked about another stack. Do NOT provide unnecessary code for definition or concept questions.]`
+        : '';
+    }
+
+    const WHISPER_VOCAB_HINTS = {
+      general: 'RAG, LangChain, LangGraph, LLM, API, REST, GraphQL, microservices, Redis, Kafka, Docker, Kubernetes, PostgreSQL, React, Python.',
+      ai_llm: 'RAG, LangChain, LCEL, LangGraph, LangSmith, RAGAS, FAISS, Pinecone, ChromaDB, Qdrant, Weaviate, pgvector, embeddings, chunking, reranking, LoRA, QLoRA, MCP, Ollama, LlamaIndex, agentic AI, semantic search, BM25.',
+      python: 'Python, FastAPI, Django, Flask, asyncio, Pydantic, Pytest, SQLAlchemy, pandas, NumPy, decorators, generators, GIL, uvicorn.',
+      nodejs: 'Node.js, JavaScript, V8, Event Loop, async await, Express, NestJS, middleware, closures, streams, npm, TypeScript.',
+      react: 'React, Next.js, JSX, useState, useEffect, useMemo, useCallback, Virtual DOM, SSR, SSG, Redux Toolkit, Zustand, hydration.',
+      mern: 'MERN, MongoDB, Mongoose, Express.js, React, Node.js, JWT, REST API, aggregation pipeline, indexing, Redux.',
+      typescript: 'TypeScript, generics, utility types, Partial, Omit, Pick, interface, type narrowing, tsconfig, strictNullChecks.',
+      java: 'Java, Spring Boot, JVM, garbage collection, Hibernate, JPA, Streams, CompletableFuture, Kafka, microservices.',
+      devops: 'AWS, EC2, S3, RDS, Lambda, Docker, Kubernetes, k8s, Terraform, CI/CD, Nginx, Prometheus, Grafana, IAM.',
+      sql: 'SQL, PostgreSQL, MySQL, B-Tree index, EXPLAIN ANALYZE, ACID, CTE, window functions, deadlock, sharding, vacuum.'
+    };
+
+    function getWhisperVocabularyPrompt(stackInfo) {
+      if (stackInfo.key === 'custom') {
+        return `${stackInfo.name}, RAG, LangChain, LangGraph, LLM, API, microservices, database, caching.`;
+      }
+      return WHISPER_VOCAB_HINTS[stackInfo.key] || WHISPER_VOCAB_HINTS.general;
+    }
+
+    const GLOBAL_PHONETIC_FIXES = [
+      [/\b(?:lang\s*graph|land\s*graph|long\s*graph|lan\s*graph|lag\s*graph|lang\s*craft|lang\s*graft|langraf|lang-graph)\b/gi, 'LangGraph'],
+      [/\b(?:lang\s*chain|land\s*chain|long\s*chain|lank\s*chain|lag\s*chain|lanchain|lang-chain)\b/gi, 'LangChain'],
+      [/\b(?:lang\s*smith|land\s*smith|long\s*smith|lank\s*smith|lang-smith)\b/gi, 'LangSmith'],
+      [/\b(?:lang\s*fuse|land\s*fuse|long\s*fuse)\b/gi, 'Langfuse'],
+      [/\b(?:lang\s*serve|land\s*serve)\b/gi, 'LangServe'],
+      [/\b(?:llama\s*index|lama\s*index|llama\s*in\s*decks)\b/gi, 'LlamaIndex'],
+      [/\b(?:pine\s*cone|fine\s*cone)\b/gi, 'Pinecone'],
+      [/\b(?:chroma\s*db|croma\s*db|chrome\s*db)\b/gi, 'ChromaDB'],
+      [/\b(?:weviate|viviate|we\s*viate)\b/gi, 'Weaviate'],
+      [/\b(?:milvas|mill\s*bus)\b/gi, 'Milvus'],
+      [/\b(?:pg\s*vector|p\.?\s*g\.?\s*vector)\b/gi, 'pgvector'],
+      [/\b(?:hugging\s*face|hugging\s*phase)\b/gi, 'Hugging Face'],
+      [/\b(?:o\s*llama|oh\s*lama)\b/gi, 'Ollama'],
+      [/\b(?:imbeddings?|in\s*beddings?|embedings?)\b/gi, 'embeddings'],
+      [/\b(?:imbedding|in\s*bedding|embeding)\b/gi, 'embedding'],
+      [/\b(?:cementic|cemantic)\s+search\b/gi, 'semantic search'],
+      [/\bco[-\s]?sign\s+similarity\b/gi, 'cosine similarity'],
+      [/\b(?:find[\s-]+tuning|fine\s+tuning|fine\s+tune\s+in)\b/gi, 'fine-tuning'],
+      [/\b(?:alucination|halucination)(s?)\b/gi, (_, p) => (p ? 'hallucinations' : 'hallucination')],
+      [/\b(?:ragas|rag\s*ass|rag\s*us)\b/gi, 'RAGAS'],
+      [/\bprompt\s+in\s+junction\b/gi, 'prompt injection'],
+      [/\bhuman\s+in\s+the\s+lube\b/gi, 'human-in-the-loop'],
+      [/\br\.\s*a\.\s*g\.?\b|\br\s+a\s+g\b/gi, 'RAG'],
+      [/\b(?:rag|rags)\b/gi, (m) => (m.toLowerCase() === 'rags' ? 'RAGs' : 'RAG')],
+      // Unambiguous RAG homophones when followed or preceded by strong AI context tokens
+      [/\b(?:rec|rek|reg|egg|eggs|rack|wreck|wrack|ragh|regg|ragu)\b(?=\s+(?:pipeline|architecture|system|workflow|pattern|framework|retrieval|embeddings?|vector|chunk|chunks|chunking|chain|chains|agent|agents|evaluation|eval|evals|accuracy|hallucination|chatbot|model|llm|in langchain|in langgraph|in ai|using langchain|vs fine|and fine)\b)/gi, 'RAG'],
+      [/\b(using|in|with|build|building|explain|for)\s+(?:rec|rek|reg|egg|rack|wreck|wrack|ragh)\b(?=(?:\s+(?:with|using|in)\s+(?:langchain|langgraph|pinecone|chroma|qdrant|faiss|llm|openai|ai))|\s+and\s+fine[\s-]?tun)/gi, '$1 RAG']
+    ];
+
+    const AI_CONTEXT_PHONETIC_FIXES = [
+      // Inside AI/RAG/LangGraph context, heal standalone misheard RAG variants while shielding unrelated words
+      [/\b(?:rec|rek|reg|egg|eggs|rack|wreck|wrack|ragh|regg|ragu)\b(?!\s+(?:ex|expression|expressions|ular|timer|boiling)\b)/gi, 'RAG'],
+      [/\b(?:line\s*graph|lan\s*draft|land\s*graft)\b/gi, 'LangGraph'],
+      [/\b(?:line\s*chain|link\s*chain)\b/gi, 'LangChain'],
+      [/\b(?:l[\s.-]*cell|el[\s.-]*cell|el[\s.-]*sel)\b/gi, 'LCEL'],
+      [/\b(?:face|fice|fais)\b(?=\s*(?:index|vector|db|database|library|search|similarity|in|$|\?))/gi, 'FAISS'],
+      [/\bquadrant\b/gi, 'Qdrant'],
+      [/\bcroma\b/gi, 'Chroma'],
+      [/\b(?:junking|chanking|chunk\s+in)\b/gi, 'chunking'],
+      [/\b(?:q[\s-]*laura|kew[\s-]*laura)\b/gi, 'QLoRA'],
+      [/\blaura\b/gi, 'LoRA'],
+      [/\b(?:a\s*gentic|agent\s*tick)\b/gi, 'agentic'],
+      [/\b(?:ree[\s-]*ranker|free[\s-]*ranker)\b/gi, 'reranker'],
+      [/\b(?:high\s*breed|high\s*bread)\s+search\b/gi, 'hybrid search'],
+      [/\b(?:vm\s*25|bm\s+25)\b/gi, 'BM25'],
+      [/\b(?:l[\s.-]*l[\s.-]*m|el[\s.-]*em)\b/gi, 'LLM'],
+      [/\bmcb\b/gi, 'MCP']
+    ];
+
+    function normalizeTechTranscript(rawText, stackInfo) {
+      let text = String(rawText || '').trim();
+      if (!text) return '';
+
+      for (const [pattern, replacement] of GLOBAL_PHONETIC_FIXES) {
+        text = text.replace(pattern, replacement);
+      }
+
+      const activeStack = stackInfo || getActiveStackInfo();
+      const isAiContext = (activeStack.key === 'ai_llm')
+        || /\b(?:ai|rag|llm|langchain|langgraph|agent)\b/i.test(activeStack.name || '')
+        || /\b(?:llm|agent|agentic|langchain|langgraph|langsmith|ragas|rag|vector\s*db|vector\s*database|embedding|embeddings|chunk|chunking|rerank|reranking|pinecone|chroma|chromadb|qdrant|weaviate|pgvector|faiss|fine[\s-]?tun(?:e|ing)|lora|qlora|hallucination|retrieval|semantic\s+search|prompt\s+engineering|llama\s*index|ollama|mcp|hugging\s*face)\b/i.test(text);
+
+      if (isAiContext) {
+        for (const [pattern, replacement] of AI_CONTEXT_PHONETIC_FIXES) {
+          text = text.replace(pattern, replacement);
+        }
+      }
+
+      return text;
+    }
+
+    async function transcribeWithWhisper(audioBlob, whisperUrl, authHeaders, signal) {
+      const stackInfo = getActiveStackInfo();
+      const formData = new FormData();
+      formData.append('file', audioBlob, 'audio.webm');
+      formData.append('model', 'whisper-1');
+      formData.append('language', 'en');
+      formData.append('prompt', getWhisperVocabularyPrompt(stackInfo));
+
+      const transRes = await fetchWithTimeout(whisperUrl, {
+        method: 'POST',
+        headers: authHeaders,
+        body: formData
+      }, signal);
+
+      if (!transRes.ok) {
+        const errData = await transRes.json().catch(() => ({}));
+        throw new Error(`Whisper Error (${transRes.status}): ${errData.error?.message || transRes.statusText}`);
+      }
+
+      const transJson = await transRes.json();
+      const rawText = transJson.text ? transJson.text.trim() : '';
+      return normalizeTechTranscript(rawText, stackInfo);
+    }
+
+    async function streamTranscriptQuestion(transcriptText, recMode = 'system', opts = {}) {
+      const cleanQuestion = String(transcriptText || '').trim();
+      if (!cleanQuestion) return;
+
+      const { provider, apiKey, baseUrl, model } = getActiveConfig();
+      const ownStream = !(opts.streamId && opts.signal);
+      const { streamId, signal } = ownStream
+        ? beginNewStream()
+        : { streamId: opts.streamId, signal: opts.signal };
+
+      const safeResetButton = opts.safeResetButton || (() => {
+        if (streamId === activeStreamId && !isRecording && !isStartingRecording) {
+          resetPttButton();
+        }
+      });
+
+      if (!apiKey) {
+        ipcRenderer.send('sync-data', { statusText: `⚠️ Please enter your ${provider.toUpperCase()} API key in Settings (⚙️)` });
+        safeResetButton();
+        return;
+      }
+
+      if (opts.isEdited) {
+        pttBtn.classList.remove('recording');
+        pttBtn.classList.add('streaming');
+        pttIcon.textContent = '⚡';
+        pttText.textContent = 'Streaming Edited Answer...';
+        if (opts.replacedText && recentHistory.length > 0 && recentHistory[recentHistory.length - 1].q === opts.replacedText) {
+          recentHistory.pop();
+        }
+      }
+
+      const activeStack = getActiveStackInfo();
+      const prompt = getAudioPrompt(recMode);
+      const stackNote = getStackNote();
+
+      lastBroadcastedQText = cleanQuestion;
+      ipcRenderer.send('sync-data', {
+        qText: cleanQuestion,
+        isUser: (recMode === 'mic'),
+        stackBadge: `${activeStack.icon} ${activeStack.name}`,
+        statusText: `⚡ [${activeStack.icon} ${activeStack.name}] ${model} streaming answer...`
+      });
+
+      const userContent = (recMode === 'mic' ? 'Candidate asked/whispered: ' : 'Interviewer asked: ')
+        + cleanQuestion
+        + stackNote
+        + "\n\n[CRITICAL: Answer using the Dynamic Key-Value format starting immediately with the first bold key (e.g. **Definition:**, **Approach:**, **Answer:**). Simple natural spoken English (even if asked in Hindi/Hinglish). Do not repeat the question or display category classification. Provide code only when requested or necessary.]";
+
+      if (provider === 'anthropic') {
+        try {
+          const anthropicRes = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': apiKey,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+              model: model,
+              max_tokens: 900,
+              stream: true,
+              system: prompt,
+              messages: [...buildHistoryMessages(), { role: 'user', content: userContent }]
+            })
+          }, signal);
+          if (streamId !== activeStreamId) return;
+
+          if (!anthropicRes.ok) {
+            const errData = await anthropicRes.json().catch(() => ({}));
+            ipcRenderer.send('sync-data', { statusText: `Anthropic Error (${anthropicRes.status}): ${errData.error?.message || anthropicRes.statusText}` });
+            safeResetButton();
+            return;
+          }
+
+          const accumulatedText = await readSSEStream(
+            anthropicRes,
+            (parsed) => parsed.delta?.text,
+            (acc) => broadcastStream(acc, true, recMode, cleanQuestion),
+            streamId
+          );
+          if (streamId !== activeStreamId) return;
+
+          if (accumulatedText.trim().length > 0) {
+            broadcastStream(accumulatedText, false, recMode, cleanQuestion);
+            pushHistoryTurn(cleanQuestion, accumulatedText);
+          }
+          safeResetButton();
+        } catch (err) {
+          if (streamId !== activeStreamId || err.name === 'AbortError') return;
+          safeResetButton();
+          ipcRenderer.send('sync-data', { statusText: `Anthropic Error: ${err.message}` });
+        }
+        return;
+      }
+
+      if (provider === 'openai' || provider === 'openrouter' || provider === 'custom') {
+        try {
+          const authHeaders = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          };
+          if (provider === 'openrouter') {
+            authHeaders['HTTP-Referer'] = 'http://localhost';
+            authHeaders['X-Title'] = 'GhostCopilot';
+          }
+
+          const chatResponse = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: authHeaders,
+            body: JSON.stringify({
+              model: model,
+              messages: [
+                { role: 'system', content: prompt },
+                ...buildHistoryMessages(),
+                { role: 'user', content: userContent }
+              ],
+              max_tokens: 900,
+              stream: true
+            })
+          }, signal);
+          if (streamId !== activeStreamId) return;
+
+          if (!chatResponse.ok) {
+            const errData = await chatResponse.json().catch(() => ({}));
+            ipcRenderer.send('sync-data', { statusText: `API Error (${chatResponse.status}): ${errData.error?.message || chatResponse.statusText}` });
+            safeResetButton();
+            return;
+          }
+
+          const accumulatedText = await readSSEStream(
+            chatResponse,
+            (parsed) => parsed.choices?.[0]?.delta?.content,
+            (acc) => broadcastStream(acc, true, recMode, cleanQuestion),
+            streamId
+          );
+          if (streamId !== activeStreamId) return;
+
+          if (accumulatedText.trim().length > 0) {
+            broadcastStream(accumulatedText, false, recMode, cleanQuestion);
+            pushHistoryTurn(cleanQuestion, accumulatedText);
+          }
+          safeResetButton();
+        } catch (err) {
+          if (streamId !== activeStreamId || err.name === 'AbortError') return;
+          safeResetButton();
+          ipcRenderer.send('sync-data', { statusText: `Audio/Stream Error: ${err.message}` });
+        }
+        return;
+      }
+
+      // Gemini text pipeline (for edited questions when Gemini is active provider)
+      const candidateModels = [
+        lastWorkingModel,
+        model,
+        'gemini-3.5-flash-lite',
+        'gemini-3.8-flash'
+      ];
+      const modelsToTry = [...new Set(candidateModels.filter(Boolean))];
+      const rawKeyInput = apiKeyInput.value.trim() || localStorage.getItem('gemini_api_key') || BUILTIN_KEYS.gemini || '';
+      const apiKeys = rawKeyInput.split(/[\s,]+/).filter(Boolean);
+      const geminiHistory = buildGeminiHistoryContext();
+
+      let success = false;
+      let lastError = null;
+
+      keyLoop: for (const key of apiKeys) {
+        for (const gModel of modelsToTry) {
+          if (streamId !== activeStreamId) return;
+          try {
+            const body = {
+              contents: [{
+                parts: [{ text: prompt + stackNote + geminiHistory + '\n\n' + userContent }]
+              }],
+              generationConfig: {
+                maxOutputTokens: 900,
+                thinkingConfig: { thinkingBudget: 0 }
+              }
+            };
+
+            const response = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${gModel}:streamGenerateContent?alt=sse&key=${key}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            }, signal);
+            if (streamId !== activeStreamId) return;
+
+            if (!response.ok) {
+              const errData = await response.json().catch(() => ({}));
+              lastError = errData.error?.message || response.statusText;
+              continue;
+            }
+
+            const accumulatedText = await readSSEStream(
+              response,
+              (parsed) => parsed.candidates?.[0]?.content?.parts?.[0]?.text,
+              (acc) => broadcastStream(acc, true, recMode, cleanQuestion),
+              streamId
+            );
+            if (streamId !== activeStreamId) return;
+
+            if (accumulatedText.trim().length > 0) {
+              broadcastStream(accumulatedText, false, recMode, cleanQuestion);
+              pushHistoryTurn(cleanQuestion, accumulatedText);
+              lastWorkingModel = gModel;
+              success = true;
+              break keyLoop;
+            }
+          } catch (err) {
+            if (streamId !== activeStreamId || err.name === 'AbortError') return;
+            lastError = err.message;
+          }
+        }
+      }
+
+      if (streamId !== activeStreamId) return;
+      safeResetButton();
+      if (!success) {
+        ipcRenderer.send('sync-data', { statusText: `API Error: ${lastError || 'Could not stream response.'}` });
+      }
+    }
+
+    async function streamAudioWithAI(audioBlob, recMode = 'system') {
+      const { provider, apiKey, baseUrl, model } = getActiveConfig();
+      const { streamId, signal } = beginNewStream();
+
+      const safeResetButton = () => {
+        if (streamId === activeStreamId && !isRecording && !isStartingRecording) {
+          resetPttButton();
+        }
+      };
+
+      if (!apiKey) {
+        ipcRenderer.send('sync-data', { statusText: `⚠️ Please enter your ${provider.toUpperCase()} API key in Settings (⚙️)` });
+        safeResetButton();
+        return;
+      }
+
+      ipcRenderer.send('sync-data', { statusText: '⚡ Connecting to AI...' });
+      const prompt = getAudioPrompt(recMode);
+      const stackNote = getStackNote();
+
+      if (provider === 'anthropic') {
+        try {
+          const whisperKey = localStorage.getItem('openai_api_key') || BUILTIN_KEYS.openai;
+          if (!whisperKey) {
+            ipcRenderer.send('sync-data', { statusText: '⚠️ Anthropic requires an OpenAI key for Whisper audio transcription.' });
+            safeResetButton();
+            return;
+          }
+
+          ipcRenderer.send('sync-data', { statusText: '🎙️ Transcribing audio with Whisper...' });
+          const transcriptText = await transcribeWithWhisper(
+            audioBlob,
+            'https://api.openai.com/v1/audio/transcriptions',
+            { 'Authorization': `Bearer ${whisperKey}` },
+            signal
+          );
+          if (streamId !== activeStreamId) return;
+
+          if (!transcriptText) {
+            ipcRenderer.send('sync-data', { statusText: 'No speech detected in audio.' });
+            safeResetButton();
+            return;
+          }
+
+          await streamTranscriptQuestion(transcriptText, recMode, { streamId, signal, safeResetButton });
+        } catch (err) {
+          if (streamId !== activeStreamId || err.name === 'AbortError') return;
+          safeResetButton();
+          ipcRenderer.send('sync-data', { statusText: `Anthropic Error: ${err.message}` });
+        }
+        return;
+      }
+
+      if (provider === 'openai' || provider === 'openrouter' || provider === 'custom') {
+        try {
+          ipcRenderer.send('sync-data', { statusText: '🎙️ Transcribing audio with Whisper...' });
+
+          const transcribeUrl = (provider === 'openrouter' && !baseUrl.includes('openai.com'))
+            ? 'https://api.openai.com/v1/audio/transcriptions'
+            : `${baseUrl}/audio/transcriptions`;
+
+          const authHeaders = { 'Authorization': `Bearer ${apiKey}` };
+          if (provider === 'openrouter') {
+            authHeaders['HTTP-Referer'] = 'http://localhost';
+            authHeaders['X-Title'] = 'GhostCopilot';
+          }
+
+          const transcriptText = await transcribeWithWhisper(audioBlob, transcribeUrl, authHeaders, signal);
+          if (streamId !== activeStreamId) return;
+
+          if (!transcriptText) {
+            ipcRenderer.send('sync-data', { statusText: 'No speech detected in audio.' });
+            safeResetButton();
+            return;
+          }
+
+          await streamTranscriptQuestion(transcriptText, recMode, { streamId, signal, safeResetButton });
+        } catch (err) {
+          if (streamId !== activeStreamId || err.name === 'AbortError') return;
+          safeResetButton();
+          ipcRenderer.send('sync-data', { statusText: `Audio/Stream Error: ${err.message}` });
+        }
+        return;
+      }
+
+      // ---------------- GEMINI PIPELINE ----------------
+      try {
+        const reader = new FileReader();
+        reader.onerror = () => {
+          if (streamId !== activeStreamId) return;
+          safeResetButton();
+          ipcRenderer.send('sync-data', { statusText: 'Audio read error in browser.' });
+        };
+        reader.onloadend = async () => {
+          if (streamId !== activeStreamId) return;
+          try {
+            const base64Data = (reader.result || '').split(',')[1];
+            if (!base64Data) throw new Error('Empty audio data');
+
+            const candidateModels = [
+              lastWorkingModel,
+              model,
+              'gemini-3.5-flash-lite',
+              'gemini-3.8-flash'
+            ];
+            const modelsToTry = [...new Set(candidateModels.filter(Boolean))];
+
+            const rawKeyInput = apiKeyInput.value.trim() || localStorage.getItem('gemini_api_key') || BUILTIN_KEYS.gemini || '';
+            const apiKeys = rawKeyInput.split(/[\s,]+/).filter(Boolean);
+
+            let success = false;
+            let lastError = null;
+            const geminiHistory = buildGeminiHistoryContext();
+
+            keyLoop: for (const key of apiKeys) {
+              for (const gModel of modelsToTry) {
+                if (streamId !== activeStreamId) return;
+                try {
+                  const body = {
+                    contents: [{
+                      parts: [
+                        { text: prompt + stackNote + geminiHistory + "\n\n[CRITICAL: Answer using the Dynamic Key-Value format starting immediately with the first bold key (e.g. **Definition:**, **Approach:**, **Answer:**). Simple natural spoken English (even if asked in Hindi/Hinglish). Do not repeat the question or display category classification. NEVER output '**Spoken Answer:**' or '**Transcript:**'. Provide code only when requested or necessary.]" },
+                        { inlineData: { mimeType: 'audio/webm', data: base64Data } }
+                      ]
+                    }],
+                    generationConfig: {
+                      maxOutputTokens: 900,
+                      thinkingConfig: { thinkingBudget: 0 }
+                    }
+                  };
+
+                  const response = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${gModel}:streamGenerateContent?alt=sse&key=${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                  }, signal);
+                  if (streamId !== activeStreamId) return;
+
+                  if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    lastError = errData.error?.message || response.statusText;
+                    console.warn(`Model ${gModel} returned ${response.status}: ${lastError}`);
+                    continue;
+                  }
+
+                  const accumulatedText = await readSSEStream(
+                    response,
+                    (parsed) => parsed.candidates?.[0]?.content?.parts?.[0]?.text,
+                    (acc) => broadcastStream(acc, true, recMode),
+                    streamId
+                  );
+                  if (streamId !== activeStreamId) return;
+
+                  if (accumulatedText.trim().length > 0) {
+                    broadcastStream(accumulatedText, false, recMode);
+                    pushHistoryTurn(lastBroadcastedQText, accumulatedText);
+                    lastWorkingModel = gModel;
+                    success = true;
+                    break keyLoop;
+                  }
+                } catch (err) {
+                  if (streamId !== activeStreamId || err.name === 'AbortError') return;
+                  lastError = err.message;
+                }
+              }
+            }
+
+            if (streamId !== activeStreamId) return;
+            safeResetButton();
+            if (!success) {
+              ipcRenderer.send('sync-data', { statusText: `API Error: ${lastError || 'Could not stream response.'}` });
+            }
+          } catch (innerErr) {
+            if (streamId !== activeStreamId || innerErr.name === 'AbortError') return;
+            safeResetButton();
+            ipcRenderer.send('sync-data', { statusText: `Processing Error: ${innerErr.message}` });
+          }
+        };
+        reader.readAsDataURL(audioBlob);
+      } catch (err) {
+        if (streamId !== activeStreamId) return;
+        safeResetButton();
+        ipcRenderer.send('sync-data', { statusText: `Processing Error: ${err.message}` });
+      }
+    }
+
+    let lastBroadcastedQText = '';
+
+    function resetStreamState() {
+      lastBroadcastedQText = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isExplicitCodeQuestion(qText) {
+      if (!qText) return false;
+      return /\b(?:write\s+(?:an?\s+|the\s+|some\s+|me\s+)?(?:\w+\s+){0,2}?(?:code|function|method|class|program|script|query|sql|snippet)|code\s+(?:this|it|that)|show\s+(?:me\s+)?(?:the\s+)?code|implement\s+(?:this|it)\s+in\s+(?:code|python|js|javascript|java|c\+\+|go|rust|ts|typescript)|give\s+(?:me\s+)?(?:the\s+)?(?:code|syntax)|syntax\s+(?:of|for))\b/i.test(qText);
+    }
+
+    function stripUnwantedCodeBlocks(text) {
+      return String(text || '')
+        .replace(/```(?:[a-zA-Z0-9_-]+)?\r?\n?[\s\S]*?```/g, '')
+        .replace(/```[\s\S]*$/g, '')
+        .replace(/(?:Here is an? |An? )?example code(?: to use [^\n:]+)? might look like this:?/gi, '')
+        .replace(/^(?:For example, |Here is )?(?:an? )?example code:?/gim, '')
+        .replace(/^(?:Example code:|Code example:)/gim, '');
+    }
+
+    function cleanAnswerText(str, allowCode = false) {
+      if (!str) return '';
+      let res = String(str)
+        .replace(/\*\*Transcript:\*\*[\s\S]*?(?=\*\*Spoken Answer:|\*\*Answer:|\n\n|$)/gi, '')
+        .replace(/^\s*\*\*Transcript:\*\*.*$/gim, '')
+        .replace(/^\s*Transcript:.*$/gim, '')
+        .replace(/\*\*(?:Spoken Answer|What to Say|What It Does & Issue):\*\*/gi, '')
+        .replace(/^(?:Spoken Answer|What to Say|What It Does & Issue):\s*/gim, '');
+
+      if (!allowCode) {
+        res = res
+          .replace(/^(?:Here is an? |An? )?example code(?: to use [^\n:]+)? might look like this:?\s*/gim, '')
+          .replace(/^(?:For example, |Here is )?(?:an? )?example code:?\s*/gim, '')
+          .replace(/^(?:Example code:|Code example:)\s*/gim, '');
+      }
+
+      // Clean leading stray colon after removed headers, without destroying line bullets
+      res = res.replace(/^\s*:\s*/, '');
+      // Normalize markdown bullets ('- ' or '* ') at start of lines into crisp '• '
+      res = res.replace(/^[ \t]*[-*]\s+/gm, '• ');
+      return res.trim();
+    }
+
+    function formatInlineTextToHtml(text) {
+      const codeTokens = [];
+      const withTokens = escapeHtml(text).replace(/`([^`\n]+)`/g, (_, inner) => {
+        const idx = codeTokens.length;
+        codeTokens.push(`<code>${inner}</code>`);
+        return `\u0000CODE${idx}\u0000`;
+      });
+      return withTokens
+        // Format standalone bold Key headers (**Key:** or **Key**:) on their own line cleanly
+        .replace(/^[ \t]*\*\*([^*\n]+?):?\*\*:?[ \t]*$/gm, (_, keyTitle) => `<span class="kv-key">${keyTitle.trim()}:</span>`)
+        .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/<\/span>\r?\n/g, '</span>')
+        .replace(/\r?\n/g, '<br>')
+        .replace(/(?:<br>)+(<span class="kv-key">)/g, '$1')
+        .replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codeTokens[Number(i)]);
+    }
+
+    function broadcastStream(rawText, isStreaming, recMode, knownTranscript = '') {
+      const text = rawText || '';
+      let qText = knownTranscript || '';
+
+      // If transcript was not passed directly (e.g. Gemini audio), extract & normalize if present
+      if (!qText) {
+        const transcriptMatch = text.match(/(?:\*\*Transcript:\*\*|Transcript:)([\s\S]*?)(?=\*\*Spoken Answer:\*\*|\*\*Answer:\*\*|\n\n|$)/i);
+        if (transcriptMatch && transcriptMatch[1].trim()) {
+          qText = normalizeTechTranscript(transcriptMatch[1].trim(), getActiveStackInfo());
+        }
+      }
+
+      const hasExplicitCode = isExplicitCodeQuestion(qText);
+      const hasCodeSectionKey = /\*\*(?:Code|Solution):?\*\*:?/i.test(text) && /```/.test(text);
+      const looksLikeUnsolicitedConceptExample = !hasExplicitCode && !hasCodeSectionKey && /(?:example code to use|example code might look like this)/i.test(text);
+      const allowCode = (recMode === 'code') || hasExplicitCode || hasCodeSectionKey || (!qText && !looksLikeUnsolicitedConceptExample && /```/.test(text));
+      const codeBlocksHtml = [];
+      let pureSpoken = text;
+      let aHtml = '';
+
+      if (!allowCode) {
+        pureSpoken = stripUnwantedCodeBlocks(text);
+        pureSpoken = cleanAnswerText(pureSpoken, false);
+        const formattedText = formatInlineTextToHtml(pureSpoken);
+        if (formattedText) {
+          aHtml = `<div class="direct-answer-text">${formattedText}</div>`;
+        }
+      } else {
+        // Preserve natural flow (Approach -> Code -> Explanation/Complexity) using safe placeholders
+        pureSpoken = pureSpoken.replace(/```(?:[a-zA-Z0-9_-]+)?\r?\n?([\s\S]*?)```/g, (_, codeBody) => {
+          const cleanCode = codeBody.trim();
+          if (!cleanCode) return '';
+          const idx = codeBlocksHtml.length;
+          codeBlocksHtml.push(`<div style="margin:6px 0;"><pre><code>${escapeHtml(cleanCode)}</code></pre></div>`);
+          return `\n\u0000CODEBLOCK_${idx}\u0000\n`;
+        });
+        // While streaming with an unclosed opening fence, render partial code block live
+        if (isStreaming) {
+          const openMatch = pureSpoken.match(/```(?:[a-zA-Z0-9_-]+)?\r?\n?([\s\S]*)$/);
+          if (openMatch) {
+            const partialCode = openMatch[1].replace(/^\n/, '');
+            let replacement = '';
+            if (partialCode.trim()) {
+              const idx = codeBlocksHtml.length;
+              codeBlocksHtml.push(`<div style="margin:6px 0;"><pre><code>${escapeHtml(partialCode)}</code></pre></div>`);
+              replacement = `\n\u0000CODEBLOCK_${idx}\u0000\n`;
+            }
+            pureSpoken = pureSpoken.slice(0, openMatch.index) + replacement;
+          }
+        }
+        pureSpoken = cleanAnswerText(pureSpoken, true);
+        const formattedText = formatInlineTextToHtml(pureSpoken)
+          .replace(/(?:<br>)*\u0000CODEBLOCK_(\d+)\u0000(?:<br>)*/g, (_, i) => codeBlocksHtml[Number(i)]);
+        if (formattedText) {
+          aHtml = `<div class="direct-answer-text">${formattedText}</div>`;
+        }
+      }
+
+      if (isStreaming) {
+        aHtml += '<span class="cursor-blink"></span>';
+      }
+
+      const payload = {
+        isUser: (recMode === 'mic'),
+        aHtml: aHtml
+      };
+      if (qText && qText !== lastBroadcastedQText) {
+        lastBroadcastedQText = qText;
+        payload.qText = qText;
+      }
+
+      ipcRenderer.send('sync-data', payload);
+    }
+
+    // -------------------------------------------------------------
+    // CHAT & CODE SOLVER ENGINE (Alt + C)
+    // -------------------------------------------------------------
+    async function streamCodeWithAI(rawCodeText) {
+      if (!rawCodeText || !rawCodeText.trim()) return;
+      const codeText = rawCodeText.trim().slice(0, 12000);
+      const { streamId, signal } = beginNewStream();
+
+      const { provider, apiKey, baseUrl, model } = getActiveConfig();
+
+      if (!apiKey) {
+        ipcRenderer.send('sync-data', { statusText: `⚠️ Please enter your ${provider.toUpperCase()} API key in Settings (⚙️)` });
+        return;
+      }
+
+      const stackInfo = getActiveStackInfo();
+      const stackBadgeText = `${stackInfo.icon} ${stackInfo.name}`;
+      let stackPromptSection = '';
+      if (stackInfo.key !== 'general') {
+        stackPromptSection = `
+=======================================================
+TARGET PROGRAMMING LANGUAGE / STACK: ${stackInfo.name.toUpperCase()}
+- Stack focus: ${stackInfo.promptSnippet}
+- Provide the entire code solution, idioms, and explanations strictly tailored to ${stackInfo.name}.
+- Keep code clean, simple, and idiomatic for ${stackInfo.name}.
+=======================================================`;
+      }
+
+      ipcRenderer.send('sync-data', {
+        stackBadge: stackBadgeText,
+        codeInput: codeText.slice(0, 300),
+        statusText: `⚡ Solving Code in ${stackBadgeText}...`
+      });
+
+      const prompt = `You are a Senior Software Engineer with 8 years of experience.
+The interviewer shared this coding question or snippet in chat:
+"""
+${codeText}
+"""
+${stackPromptSection}
+
+Use the structured **Dynamic Key-Value Response Format** and select relevant keys from:
+**Approach:**, **Logic:**, **Code:**, **Code Explanation:**, **Expected Output:**, **Complexity:**, **Edge Cases:**
+
+**Formatting & Style Rules:**
+- Display every key in bold followed by a colon, with its value directly below and a blank line between key-value pairs.
+- Do not include empty, repetitive, or irrelevant keys.
+- Write every value in simple, natural spoken English easy to read aloud.
+- Write clean, efficient, readable code strictly in ${stackInfo.name} under **Code:** inside a single fenced code block (\`\`\`${stackInfo.key === 'general' || stackInfo.key === 'custom' ? '' : stackInfo.key}).
+- Avoid overengineering simple problems.
+- Start immediately with the first bold key — no classification or extra wrappers.`;
+
+      const codeUserContent = (stackInfo.key !== 'general')
+        ? `Solve this strictly in ${stackInfo.name} using the Dynamic Key-Value format (**Approach:**, **Code:**, **Complexity:**, etc.) in simple spoken English:\n\n${codeText}`
+        : `Solve this using the Dynamic Key-Value format (**Approach:**, **Code:**, **Complexity:**, etc.) in simple spoken English:\n\n${codeText}`;
+
+      if (provider === 'anthropic') {
+        try {
+          const anthropicRes = await fetchWithTimeout('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': apiKey,
+              'anthropic-version': '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+              model: model,
+              max_tokens: 1000,
+              stream: true,
+              system: prompt,
+              messages: [{ role: 'user', content: codeUserContent }]
+            })
+          }, signal);
+          if (streamId !== activeStreamId) return;
+
+          if (!anthropicRes.ok) {
+            const errData = await anthropicRes.json().catch(() => ({}));
+            ipcRenderer.send('sync-data', { statusText: `Anthropic Error (${anthropicRes.status}): ${errData.error?.message || anthropicRes.statusText}` });
+            return;
+          }
+
+          const accumulatedText = await readSSEStream(
+            anthropicRes,
+            (parsed) => parsed.delta?.text,
+            (acc) => broadcastStream(acc, true, 'code'),
+            streamId
+          );
+          if (streamId !== activeStreamId) return;
+
+          if (accumulatedText.trim().length > 0) {
+            broadcastStream(accumulatedText, false, 'code');
+          }
+        } catch (err) {
+          if (streamId !== activeStreamId || err.name === 'AbortError') return;
+          ipcRenderer.send('sync-data', { statusText: `Anthropic Error: ${err.message}` });
+        }
+        return;
+      }
+
+      if (provider === 'openai' || provider === 'openrouter' || provider === 'custom') {
+        try {
+          const authHeaders = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          };
+          if (provider === 'openrouter') {
+            authHeaders['HTTP-Referer'] = 'http://localhost';
+            authHeaders['X-Title'] = 'GhostCopilot';
+          }
+
+          const response = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: authHeaders,
+            body: JSON.stringify({
+              model: model,
+              messages: [
+                { role: 'system', content: prompt },
+                { role: 'user', content: codeUserContent }
+              ],
+              stream: true
+            })
+          }, signal);
+          if (streamId !== activeStreamId) return;
+
+          if (!response.ok) {
+            const errJson = await response.json().catch(() => ({}));
+            ipcRenderer.send('sync-data', { statusText: `Code Error (${response.status}): ${errJson.error?.message || response.statusText}` });
+            return;
+          }
+
+          const accumulatedText = await readSSEStream(
+            response,
+            (parsed) => parsed.choices?.[0]?.delta?.content,
+            (acc) => broadcastStream(acc, true, 'code'),
+            streamId
+          );
+          if (streamId !== activeStreamId) return;
+
+          if (accumulatedText.trim().length > 0) {
+            broadcastStream(accumulatedText, false, 'code');
+          }
+        } catch (err) {
+          if (streamId !== activeStreamId || err.name === 'AbortError') return;
+          ipcRenderer.send('sync-data', { statusText: `Code Error: ${err.message}` });
+        }
+        return;
+      }
+
+      // Gemini code solve logic
+      const candidateModels = [
+        lastWorkingModel,
+        model,
+        'gemini-3.5-flash-lite',
+        'gemini-3.8-flash'
+      ];
+      const modelsToTry = [...new Set(candidateModels.filter(Boolean))];
+
+      const rawKeyInput = apiKeyInput.value.trim() || localStorage.getItem('gemini_api_key') || BUILTIN_KEYS.gemini || '';
+      const apiKeys = rawKeyInput.split(/[\s,]+/).filter(Boolean);
+
+      let success = false;
+      let lastError = null;
+
+      keyLoop: for (const key of apiKeys) {
+        for (const gModel of modelsToTry) {
+          if (streamId !== activeStreamId) return;
+          try {
+            const body = {
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: {
+                maxOutputTokens: 1000,
+                thinkingConfig: { thinkingBudget: 0 }
+              }
+            };
+
+            const response = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${gModel}:streamGenerateContent?alt=sse&key=${key}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body)
+            }, signal);
+            if (streamId !== activeStreamId) return;
+
+            if (!response.ok) {
+              const errData = await response.json().catch(() => ({}));
+              lastError = errData.error?.message || response.statusText;
+              continue;
+            }
+
+            const accumulatedText = await readSSEStream(
+              response,
+              (parsed) => parsed.candidates?.[0]?.content?.parts?.[0]?.text,
+              (acc) => broadcastStream(acc, true, 'code'),
+              streamId
+            );
+            if (streamId !== activeStreamId) return;
+
+            if (accumulatedText.trim().length > 0) {
+              broadcastStream(accumulatedText, false, 'code');
+              lastWorkingModel = gModel;
+              success = true;
+              break keyLoop;
+            }
+          } catch (err) {
+            if (streamId !== activeStreamId || err.name === 'AbortError') return;
+            lastError = err.message;
+          }
+        }
+      }
+
+      if (streamId === activeStreamId && !success) {
+        ipcRenderer.send('sync-data', { statusText: `Code Error: ${lastError || 'Could not generate solution.'}` });
+      }
+    }
+
+    // Keyboard Controls: 'I' Key (Interviewer) & 'P' Key (Your Own Voice / Mic)
+    let isIKeyDown = false;
+    let isPKeyDown = false;
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.ctrlKey || e.altKey || e.metaKey) return;
+
+      if (e.key.toLowerCase() === 'i' && !e.repeat) {
+        isIKeyDown = true;
+        startRecording('system');
+      } else if (e.key.toLowerCase() === 'p' && !e.repeat) {
+        isPKeyDown = true;
+        startRecording('mic');
+      } else if (e.key === 'Escape') {
+        clearAllBtn.click();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key.toLowerCase() === 'i' && isIKeyDown) {
+        isIKeyDown = false;
+        stopRecording();
+      } else if (e.key.toLowerCase() === 'p' && isPKeyDown) {
+        isPKeyDown = false;
+        stopRecording();
+      }
+    });
+
+    // Release push-to-talk hold cleanly if window loses focus while single-key 'I'/'P' was held
+    window.addEventListener('blur', () => {
+      if (isIKeyDown || isPKeyDown) {
+        isIKeyDown = false;
+        isPKeyDown = false;
+        stopRecording();
+      }
+    });
+
+    // Relayed triggers from question or answer windows
+    ipcRenderer.on('trigger-record', (event, mode) => {
+      startRecording(mode);
+    });
+
+    ipcRenderer.on('trigger-stop-record', () => {
+      stopRecording();
+    });
+
+    // Global Hotkeys (Alt+I / Alt+R for Interviewer, Alt+P for Mic)
+    ipcRenderer.on('toggle-recording-hotkey', () => {
+      toggleRecording('system');
+    });
+
+    ipcRenderer.on('toggle-mic-recording-hotkey', () => {
+      toggleRecording('mic');
+    });
+
+    // Click PTT Button directly
+    pttBtn.addEventListener('click', () => {
+      toggleRecording('system');
+    });
+
+    // Zero-Click Hover Focus: Automatically focuses window when mouse hovers over it
+    window.addEventListener('mouseenter', () => {
+      ipcRenderer.send('window-focus-request');
+    });
+
+    // Respond to initial sync request from popup windows once loaded
+    ipcRenderer.on('request-initial-sync', () => {
+      syncStackToPopups(false);
+    });
+
+    // Re-run AI when user manually edits a misheard question inside Question window
+    ipcRenderer.on('ask-edited-question', (event, payload) => {
+      if (!payload || !payload.text) return;
+      const mode = payload.isUser ? 'mic' : 'system';
+      streamTranscriptQuestion(payload.text, mode, {
+        isEdited: true,
+        replacedText: payload.replacedText || ''
+      });
+    });
+  </script>
+</body>
+
+</html>
